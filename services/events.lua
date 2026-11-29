@@ -34,6 +34,7 @@ function love.update(dt)
     while accum > scaledDt do
         accum = accum - scaledDt
         run.tick:fire()
+        Input.tick()
     end
 end
 local lg = love.graphics

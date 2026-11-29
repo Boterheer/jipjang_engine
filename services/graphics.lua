@@ -8,6 +8,7 @@ graphics.camera = Transform.identity()
 local lg = love.graphics
 local lf = love.filesystem
 lg.setDefaultFilter("nearest", "nearest")
+lg.setLineStyle("rough")
 
 local images = {}
 
@@ -110,6 +111,12 @@ function graphics.register_image(path)
     self.image = lg.newImage("mod/assets/"..(data.path or path)..".png")
     images[Current_mod.."::"..data.id] = self
 end
+---Sets the draw color.
+---@param color color? Defaults to white.
+function graphics.set_color(color)
+    if not color then return lg.setColor(1, 1, 1, 1) end
+    lg.setColor(color.r/255, color.g/255, color.b/255, color.a/255)
+end
 ---Render an image to the screen! Only on the current layer, by the way.
 ---@param image_id string The naming convention goes mod::identifier, like jipjang::player.
 ---@param at transform Where to draw?
@@ -119,11 +126,9 @@ function graphics.draw_image(image_id, at)
     lg.draw(img.image, pos.x, pos.y, rot, scale.x, scale.y, img.origin.x, img.origin.y)
 end
 ---Clear the entire screen of only the current layer.
----@param r number
----@param g number
----@param b number
-function graphics.clear(r, g, b)
-    lg.clear(r, g, b)
+---@param color color
+function graphics.clear(color)
+    lg.clear(color.r/255, color.g/255, color.b/255, color.a/255)
 end
 
 return graphics

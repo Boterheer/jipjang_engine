@@ -7,7 +7,7 @@ ffi.cdef[[
     } transform
 ]]
 
-local new ---The real c type
+local new
 
 ---@class transformlib The best transform library. Supports nice "parent transforms".
 local transform = {}
@@ -22,6 +22,7 @@ function transform.new(position, rotation, scale)
     ---@field position vec2 The position
     ---@field rotation number The rotation
     ---@field scale vec2 And the scale!!
+    ---@field copy fun(self: transform): transform Returns a deep copy of self, meaning position and scale are also copied.
     ---@field unpack fun(self: transform): vec2, number, vec2 Returns self.position, self.rotation, self.scale.
     ---@field set fun(self: transform, other: transform) Sets self.position, self.rotation and self.scale to other.position(also set), other.rotation and other.scale(also set).
     local self = new(position, rotation, scale)
@@ -36,6 +37,13 @@ end
 
 local transformmt = {}
 transformmt.__index = transformmt
+function transformmt.copy(self)
+    return new(
+        self.position:copy(),
+        self.rotation,
+        self.scale:copy()
+    )
+end
 function transformmt.unpack(self)
     return self.position, self.rotation, self.scale
 end
