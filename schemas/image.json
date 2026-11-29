@@ -1,0 +1,10 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+        "id": { "type": "string" },
+        "path": { "type": "string", "description": "The path to the image (optional)" },
+        "origin": { "$ref": "./vector2.json", "description": "The origin of the image (defaults to (0, 0))" }
+    },
+    "required": ["id"]
+}

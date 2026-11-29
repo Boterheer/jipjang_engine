@@ -1,0 +1,11 @@
+{
+    "Lua.diagnostics.globals": [
+        "love"
+    ],
+    "yaml.schemas": {
+        "schemas/image.json": ["*.image.yml"]
+    },
+    "Lua.diagnostics.disable": [
+        "deprecated"
+    ]
+}
