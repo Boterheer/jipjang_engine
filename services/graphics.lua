@@ -12,8 +12,8 @@ lg.setLineStyle("rough")
 
 local images = {}
 
-local graphics_width = 1920
-local graphics_height = 1080
+local graphics_width = 960
+local graphics_height = 540
 local h_graphics_width = graphics_width/2
 local h_graphics_height = graphics_height/2
 local width, height = lg.getDimensions()
@@ -62,7 +62,7 @@ local layers = {
 ---| "foreground"
 ---| "ui"
 
----Set the graphics layer.
+---Set the graphics layer. Only use when nessecary (using the proper draw hooks is often enough.)
 ---@param layer graphics_layer -<p>The actual layer.</p>WARNING: You CAN use the ui layer in normal draw, and other layers in ui_draw, but I recommend just sticking with the usual architecture.
 ---@param id integer The layer id, for example background 1, middleground 4 etc.
 function graphics.set_layer(layer, id)
@@ -72,10 +72,6 @@ end
 ---You generally don't need this, since the jipjang engine already does this for you. How nice!
 function graphics.begin_drawing()
     lg.push()
-    for _, ly in pairs(layers) do for i = 1, #ly do
-        lg.setCanvas(ly[i])
-        lg.clear()
-    end end
     lg.setCanvas(layers.middleground[1])
 end
 ---Same with begin_drawing.
