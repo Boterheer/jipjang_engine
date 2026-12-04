@@ -103,13 +103,18 @@ function graphics.end_drawing()
 end
 
 ---Please call this once per image on mod load. DON'T CALL THIS IN A TICK EVENT!!
+---When making a resource pack mod, you can use this on other mods like so:
+---pass othermod and "othermod replace asset" to replace assets!!!
+---Saves so much RAM. I love myself.
+---@param mod mod Pass the mod, please.
+---@param id string Pass the identifier, please.
 ---@param path string The path to the image
-function graphics.register_image(path)
+function graphics.register_image(mod, id, path)
     local self = {}
-    local data = yml.parse(lf.read("mod/assets/"..path..".image.yml"))
+    local data = yml.parse(lf.read(mod.name.."/assets/"..path..".image.yml"))
     self.origin = data.origin or { x = 0, y = 0}
-    self.image = lg.newImage("mod/assets/"..(data.path or path)..".png")
-    images[Current_mod.."::"..data.id] = self
+    self.image = lg.newImage("jipjang/assets/"..(data.path or path)..".png")
+    images[mod:register(id)] = self
 end
 ---Sets the draw color.
 ---@param color color? Defaults to white.
@@ -118,7 +123,7 @@ function graphics.set_color(color)
     lg.setColor(color.r/255, color.g/255, color.b/255, color.a/255)
 end
 ---Render an image to the screen! Only on the current layer, by the way.
----@param image_id string The naming convention goes mod::identifier, like jipjang::player.
+---@param image_id mod_register Use some mod registers or sum shi
 ---@param at transform Where to draw?
 function graphics.draw_image(image_id, at)
     local img = images[image_id]
