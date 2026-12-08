@@ -107,9 +107,9 @@ end
 ---@param path string The path to the image
 function graphics.register_image(mod, id, path)
     local self = {}
-    local data = yml.parse(lf.read(mod.name.."/assets/"..path..".image.yml"))
+    local data = yml.parse(lf.read("mods/"..mod.name.."/assets/"..path..".image.yml"))
     self.origin = data.origin or { x = 0, y = 0}
-    self.image = lg.newImage("jipjang/assets/"..(data.path or path)..".png")
+    self.image = lg.newImage("mods/"..mod.name.."/assets/"..(data.path or path)..".png")
     images[mod:register(id)] = self
 end
 ---Sets the draw color.

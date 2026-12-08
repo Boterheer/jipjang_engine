@@ -3,7 +3,8 @@
         "love"
     ],
     "yaml.schemas": {
-        "schemas/image.json": ["*.image.yml"]
+        "schemas/image.json": ["*.image.yml"],
+        "schemas/dependencies.json": ["*.dependencies.yml"]
     },
     "Lua.diagnostics.disable": [
         "deprecated"

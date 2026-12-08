@@ -1,0 +1,8 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+        "dependencies": { "type": "array", "items": { "type": "string" }, "description": "List the mod names" }
+    },
+    "required": ["dependencies"]
+}

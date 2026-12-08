@@ -8,7 +8,7 @@ local registered = {}
 ---@param id string The id to register the script in.
 ---@param path string The path to the script. Uses lua's module notation (meaning "folder.subfolder.script" instead of "folder/subfolder/script.lua".)
 function script.register(mod, id, path)
-    local req = require(mod.name.."."..path)
+    local req = require("mods."..mod.name.."."..path)
     assert(type(req) == "function", "Scripts should return a function.")
     local fn = function()
         req(mod)
@@ -19,7 +19,7 @@ end
 ---@param mod mod The mod to pass to the scripts.
 ---@param path string The path to the script. Uses lua's module notation (meaning "folder.subfolder.script" instead of "folder/subfolder/script.lua".)
 function script.run(mod, path)
-    local req = require(mod.name.."."..path)
+    local req = require("mods."..mod.name.."."..path)
     assert(type(req) == "function", "Scripts should return a function.")
     req(mod)
 end
