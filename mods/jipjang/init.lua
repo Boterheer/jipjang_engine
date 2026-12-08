@@ -15,6 +15,7 @@ return function(mod, dependencies)
     local entity
     Run.load:register(mod:register("spawn_player"), function()
         entity = blueprint:spawn(Transform.identity())
+        print(entity.transform)
     end)
     Run.tick:register(mod:register("update_player"), function()
         local input = Input.get_vector("left", "right", "up", "down", true)

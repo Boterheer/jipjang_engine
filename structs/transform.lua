@@ -52,6 +52,9 @@ function transformmt.set(self, other)
     self.rotation = other.rotation
     self.scale:set(other.scale)
 end
+function transformmt.__tostring(a)
+    return "transform{\n\tposition="..tostring(a.position).."\n\trotation="..a.rotation.."\n\tscale="..tostring(a.scale).."\n}"
+end
 
 new = ffi.metatype("transform", transformmt)
 return transform

@@ -63,6 +63,9 @@ end
 function colormt.set(self, other)
     self.r, self.g, self.b, self.a = other.r, other.g, other.b, other.a
 end
+function colormt.__tostring(a)
+    return "color{r="..a.r..",g="..a.g..",b="..a.b.."a="..a.a.."}"
+end
 
 new = ffi.metatype("color", colormt)
 return color
