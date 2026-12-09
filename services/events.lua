@@ -45,6 +45,7 @@ local run = {
 
 function love.load()
     run.load:fire()
+    run.load:fire_entity()
 end
 local accum = 0
 local fps = 120
@@ -67,6 +68,7 @@ function love.update(dt)
     while accum > scaledDt do
         accum = accum - scaledDt
         run.tick:fire()
+        run.tick:fire_entity()
         Input.tick()
     end
 end
@@ -86,22 +88,26 @@ function love.draw()
         Graphics.set_layer("background", i)
         lg.clear()
         draw.background[i]:fire()
+        draw.background[i]:fire_entity()
     end
     for i = 1, #draw.middleground do
         Graphics.set_layer("middleground", i)
         lg.clear()
         draw.middleground[i]:fire()
+        draw.middleground[i]:fire_entity()
     end
     for i = 1, #draw.foreground do
         Graphics.set_layer("foreground", i)
         lg.clear()
         draw.foreground[i]:fire()
+        draw.foreground[i]:fire_entity()
     end
     lg.pop()
     Graphics.set_layer("ui", 1)
     local uidraw = run.ui_draw
     for i = 1, #uidraw do
         uidraw[i]:fire()
+        uidraw[i]:fire_entity()
     end
     Graphics.end_drawing()
 end

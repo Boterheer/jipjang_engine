@@ -121,12 +121,13 @@ lk.setKeyRepeat(true)
 
 ---@class key_released_event_context The data sent to a key_released hook.
 ---@field key keyboardkey The key that was pressed.
----@field is_repeat boolean Whether it's a repeat or not.
 
 ---@class inputlib Input input input input
 ---@field key_pressed hook<key_pressed_event_context, nil>
 ---@field key_released hook<key_released_event_context, nil>
 local input = {}
+input.key_pressed = Hook:new()
+input.key_released = Hook:new()
 
 local pressed = {}
 local released = {}
@@ -142,10 +143,17 @@ function love.keypressed(key, _, is_repeat)
     end
     pressed[key] = true
     held[key] = true
+    input.key_pressed:fire_entity({
+        is_repeat = is_repeat,
+        key = key
+    })
 end
 function love.keyreleased(key)
     released[key] = true
     held[key] = nil
+    input.key_released:fire_entity({
+        key = key
+    })
 end
 
 ---Returns `true` if `key` was pressed this tick.

@@ -12,6 +12,8 @@ local registered = {}
 ---@class entity_blueprint_data Data passed to the creation of an entity blueprint.
 ---@field image mod_register The image entities created by this blueprint use.
 ---@field hitbox_size vec2 The size of the entity's hitbox.
+---@field on_summon fun(self: entity)? Called when an entity is summoned.
+---@field methods {[string]: fun(self: entity, arg: any)}? Any methods for entities to use.
 
 ---Creates a new entity blueprint. Use blueprints to spawn entities!
 ---@param id mod_register
@@ -32,6 +34,7 @@ end
 
 local hitbox_parents = {}
 local hitboxes = {}
+local entities = {}
 
 ---Returns the parent entity of the hitbox, but <u>OOONNNLLLYYY</u> if it has one.
 ---@param box hitbox The hitbox to check against.
@@ -45,9 +48,11 @@ function blueprintmt.spawn(bl, tr)
     local data = bl.data
 
     ---@class entity An entity in game.
+    ---@field blueprint entity_blueprint The blueprint that spawned this entity.
     ---@field image mod_register The drawn image of this entity.
     ---@field transform transform This entity's in-world position.
     ---@field hitbox_size vec2 This entity's hitbox size.
+    ---@field linked_hooks {[hook]: true?} Hooks linked to this entity. Used internally to clear hooks on entity destruction.
     ---@field destroy fun(self: entity) Destroy the entity. This can't be undone!!
     ---@field draw fun(self: entity) Draw this entity!
     ---@field update_box_ps fun(self: entity) Updates the hitbox position and size.
@@ -56,12 +61,16 @@ function blueprintmt.spawn(bl, tr)
     ---@field get_collisions fun(self: entity): hitbox[] Returns a list of hitboxes that collide with this entity.
     ---@field update_get_collisions fun(self: entity): hitbox[] Updates the hitbox before returning a list of hitboxes that collide with this entity.
     local self = setmetatable({}, entitymt)
+    self.blueprint = bl
     self.image = data.image
     self.transform = tr
     self.hitbox_size = data.hitbox_size:copy()
+    self.linked_hooks = {}
     local box = Hitbox.new(tr.position, data.hitbox_size)
     hitboxes[self] = box
     hitbox_parents[box] = self
+    entities[#entities+1] = self
+    if data.on_summon then data.on_summon(self) end
     return self
 end
 
@@ -70,12 +79,20 @@ function entitymt.destroy(self)
     hitboxes[self] = nil
     hitbox_parents[box] = nil
     box:destroy()
+    for i = 1, #entities do
+        if entities[i] == self then table.remove(entities, i) break end
+    end
+    local hooks = self.linked_hooks
+    for hook in pairs(hooks) do
+        hook:remove_entity_linkup(self)
+    end
 end
 function entitymt.draw(self)
     Graphics.set_color(self.tint)
     Graphics.draw_image(self.image, self.transform)
     Graphics.set_color()
 end
+
 function entitymt.update_box_ps(self)
     local box = hitboxes[self]
     box.position:set(self.transform.position)
