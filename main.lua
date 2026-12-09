@@ -3,6 +3,7 @@ local yml = require("libraries.tinyyaml")
 Vec2 = require("structs.vec2") ---The vector2 struct.
 Transform = require("structs.transform") ---The transform struct.
 Color = require("structs.color") ---The color struct.
+AABB = require("structs.AABB")
 
 Hook = require("classes.hook") ---The hook class!
 Entity = require("classes.entity") ---The entity class!

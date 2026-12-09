@@ -50,6 +50,13 @@ function vec2.new(x, y)
     local self = new(x or 0, y or 0)
     return self
 end
+---Returns a vector2-formatted string with respective x and y values.
+---@param x number
+---@param y number
+---@return string
+function vec2.string(x, y)
+    return "vec2{x="..x..",y="..y.."}"
+end
 ---Returns vec2(0, 0)
 ---@return vec2
 function vec2.zero()
@@ -192,7 +199,7 @@ function vec2mt.__pow(a, b)
     return new(a.x^b.x, a.y^b.y)
 end
 function vec2mt.__tostring(a)
-    return "vec2{x="..a.x..",y="..a.y.."}"
+    return vec2.string(a.x, a.y)
 end
 
 new = ffi.metatype("vec2", vec2mt)

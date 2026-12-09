@@ -1,13 +1,10 @@
 ---@class mod.jipjang: mod The jipjang engine's default base mod.
 
 ---@class mod.jipjang.dependencies The jipjang engine's dependencies.
----@field apples_library_mod mod.apples_library_mod
 
 ---@param mod mod.jipjang
 ---@param dependencies mod.jipjang.dependencies
 return function(mod, dependencies)
-    dependencies.apples_library_mod.my_function()
-
     Script.run(mod, "entity_blueprints.player")
     local blueprint = Entity.get_blueprint(mod:register("player"))
 
