@@ -1,1 +1,2 @@
-dependencies: []
+dependencies:
+  - apple_library
