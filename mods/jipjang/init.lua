@@ -9,7 +9,8 @@ return function(mod, dependencies)
     dependencies.apple_library.do_something() -- Easily call functions from other dependencies.
 
     -- Running external scripts is easy.
-    Script.run(mod, dependencies, "entity_blueprints.player") -- require() type syntax
+    Script.run(mod, dependencies, "entity_behaviors.directional_move") -- require() type syntax
+    Script.run(mod, dependencies, "entity_blueprints.player")
     Script.run(mod, dependencies, "entity_blueprints.block")
 
     -- Blueprints are used to summon entities, get them using mod registers.

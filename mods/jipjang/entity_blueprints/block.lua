@@ -1,5 +1,6 @@
 ---@param mod mod.jipjang
-return function(mod)
+---@param dependencies mod.jipjang.dependencies
+return function(mod, dependencies)
     Graphics.register_image(mod, "block", "images/block") -- Register the image in the engine for later use.
     Entity.register_blueprint(mod:register("block"), { -- Blueprints spawn entities.
         image = mod:register("block"), -- Reference the image from earlier

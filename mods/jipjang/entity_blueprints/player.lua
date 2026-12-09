@@ -1,5 +1,6 @@
 ---@param mod mod.jipjang
-return function(mod)
+---@param dependencies mod.jipjang.dependencies
+return function(mod, dependencies)
     Graphics.register_image(mod, "player", "images/player") -- Register the player image.
     Entity.register_blueprint(mod:register("player"), { -- Register a blueprint.
         image = mod:register("player"), -- Use the player image.
@@ -14,11 +15,8 @@ return function(mod)
             end,
             tick = function(self, _) -- Tick doesn't come with any data.
                 self.transform.rotation = self.transform.rotation + 0.05 -- Rotate counter-clockwise.
-                -- Confusing line of code ahead! I assume you (the reader) at least have a bit of knowledge about vector2 math.
-                self.transform.position:add( -- Transform.position is a vector2. Vector2's come with an add(other: vector2) method. It adds other.x and other.y to self.
-                    Input.get_vector("left", "right", "up", "down", true) -- This returns a vector pointing in the direction of input. the "true" means the vector2 will be normalized.
-                    :mul_num(2) -- Multiply the vector from before by 2, meaning the player moves at the speed of 2 units per frame.
-                )
+                local behavior = Behavior.get_linked(mod:register("directional_move"), self, "mod.jipjang.behaviors.directional_move.instance") -- Returns the behavior instance
+                behavior:move_tick() -- Call a move-tick!!
 
                 local cols = self:update_get_collisions() -- update_get_collisions moves the hitbox before checking for collisions.
                 for i = 1, #cols do -- Loop over all collisions
@@ -33,6 +31,10 @@ return function(mod)
             end
         },
         on_summon = function(self) -- When this entity is summoned, link up the 3 events.
+            local directional_move = Behavior.get(mod:register("directional_move"), "mod.jipjang.behaviors.directional_move.parameters")
+            directional_move:link(self, {
+                speed = 2
+            })
             Run.tick:entity_linkup(self, "tick")
             Run.draw.middleground[1]:entity_linkup(self, "draw")
             Input.key_pressed:entity_linkup(self, "key_pressed")

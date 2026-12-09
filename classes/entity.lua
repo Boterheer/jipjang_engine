@@ -1,4 +1,4 @@
----@class entitylib Awesome entity systems!!! Use components or sum shi like that
+---@class entitylib Awesome entity systems!!!
 local entity = {}
 
 local entitymt = {}
@@ -79,6 +79,7 @@ function entitymt.destroy(self)
     hitboxes[self] = nil
     hitbox_parents[box] = nil
     box:destroy()
+    Behavior.clear(self)
     for i = 1, #entities do
         if entities[i] == self then table.remove(entities, i) break end
     end
