@@ -76,12 +76,12 @@ function hitboxmt.get_collisions(self)
     local checked = {}
     local result = {}
     local hash = in_hash[self]
-    for i = 1, hash do
+    for i = 1, #hash do
         local key = hash[i]
         local cell = world[key]
-        for j = 1, cell do
+        for j = 1, #cell do
             local box = cell[j]
-            if checked[box] then goto continue end
+            if (box == self) or checked[box] then goto continue end
             local o_bounds = box:get_bounds()
             if bounds:intersects_rect(o_bounds) then result[#result+1] = box end
             checked[box] = true

@@ -6,6 +6,7 @@ Color = require("structs.color") ---The color struct.
 AABB = require("structs.AABB")
 
 Hook = require("classes.hook") ---The hook class!
+Hitbox = require("classes.hitbox")
 Entity = require("classes.entity") ---The entity class!
 
 Graphics = require("services.graphics") ---The graphics library.

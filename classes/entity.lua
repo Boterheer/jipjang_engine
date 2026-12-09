@@ -11,6 +11,7 @@ local registered = {}
 
 ---@class entity_blueprint_data Data passed to the creation of an entity blueprint.
 ---@field image mod_register The image entities created by this blueprint use.
+---@field hitbox_size vec2 The size of the entity's hitbox.
 
 ---Creates a new entity blueprint. Use blueprints to spawn entities!
 ---@param id mod_register
@@ -28,6 +29,17 @@ end
 function entity.get_blueprint(id)
     return registered[id]
 end
+
+local hitbox_parents = {}
+local hitboxes = {}
+
+---Returns the parent entity of the hitbox, but <u>OOONNNLLLYYY</u> if it has one.
+---@param box hitbox The hitbox to check against.
+---@return entity?
+function entity.hitbox_has_parent(box)
+    return hitbox_parents[box]
+end
+
 ---@param bl entity_blueprint
 function blueprintmt.spawn(bl, tr)
     local data = bl.data
@@ -35,17 +47,59 @@ function blueprintmt.spawn(bl, tr)
     ---@class entity An entity in game.
     ---@field image mod_register The drawn image of this entity.
     ---@field transform transform This entity's in-world position.
+    ---@field hitbox_size vec2 This entity's hitbox size.
+    ---@field destroy fun(self: entity) Destroy the entity. This can't be undone!!
     ---@field draw fun(self: entity) Draw this entity!
+    ---@field update_box_ps fun(self: entity) Updates the hitbox position and size.
+    ---@field update_box_hash fun(self: entity) Updates the hitbox spatial hash.
+    ---@field update_box fun(self: entity) Updates the hitbox position, size and spatial hash.
+    ---@field get_collisions fun(self: entity): hitbox[] Returns a list of hitboxes that collide with this entity.
+    ---@field update_get_collisions fun(self: entity): hitbox[] Updates the hitbox before returning a list of hitboxes that collide with this entity.
     local self = setmetatable({}, entitymt)
     self.image = data.image
     self.transform = tr
+    self.hitbox_size = data.hitbox_size:copy()
+    local box = Hitbox.new(tr.position, data.hitbox_size)
+    hitboxes[self] = box
+    hitbox_parents[box] = self
     return self
 end
 
+function entitymt.destroy(self)
+    local box = hitboxes[self]
+    hitboxes[self] = nil
+    hitbox_parents[box] = nil
+    box:destroy()
+end
 function entitymt.draw(self)
     Graphics.set_color(self.tint)
     Graphics.draw_image(self.image, self.transform)
     Graphics.set_color()
+end
+function entitymt.update_box_ps(self)
+    local box = hitboxes[self]
+    box.position:set(self.transform.position)
+    box.size:set(self.hitbox_size)
+end
+function entitymt.update_box_hash(self)
+    hitboxes[self]:update_hash()
+end
+function entitymt.update_box(self)
+    local box = hitboxes[self]
+    box.position:set(self.transform.position)
+    box.size:set(self.hitbox_size)
+    box:update_hash()
+end
+function entitymt.get_collisions(self)
+    local box = hitboxes[self]
+    return box:get_collisions()
+end
+function entitymt.update_get_collisions(self)
+    local box = hitboxes[self]
+    box.position:set(self.transform.position)
+    box.size:set(self.hitbox_size)
+    box:update_hash()
+    return box:get_collisions()
 end
 
 return entity
