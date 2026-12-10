@@ -8,12 +8,24 @@ local blueprintmt = {}
 blueprintmt.__index = blueprintmt
 
 local registered = {}
+local registered_behaviors = {}
+
+---@class behavior<T> Data sent to a behavior register
+---@field constructor fun(self: T, entity: entity, params: table) Called when the behavior is linked to an entity.
+
+---Register a new behavior
+---@param id mod_register
+---@param data behavior
+function entity.register_behavior(id, data)
+    registered_behaviors[id] = {__id=id, __index=data}
+end
 
 ---@class entity_blueprint_data Data passed to the creation of an entity blueprint.
 ---@field image mod_register The image entities created by this blueprint use.
 ---@field hitbox_size vec2 The size of the entity's hitbox.
 ---@field on_summon fun(self: entity)? Called when an entity is summoned.
 ---@field methods {[string]: fun(self: entity, arg: any)}? Any methods for entities to use.
+---@field behaviors {id: mod_register, conf: table}[] Any behaviors to link to summoned entities.
 
 ---Creates a new entity blueprint. Use blueprints to spawn entities!
 ---@param id mod_register
@@ -35,6 +47,7 @@ end
 local hitbox_parents = {}
 local hitboxes = {}
 local entities = {}
+local entity_behaviors = {}
 
 ---Returns the parent entity of the hitbox, but <u>OOONNNLLLYYY</u> if it has one.
 ---@param box hitbox The hitbox to check against.
@@ -54,6 +67,7 @@ function blueprintmt.spawn(bl, tr)
     ---@field hitbox_size vec2 This entity's hitbox size.
     ---@field linked_hooks {[hook]: true?} Hooks linked to this entity. Used internally to clear hooks on entity destruction.
     ---@field destroy fun(self: entity) Destroy the entity. This can't be undone!!
+    ---@field get_behavior fun(self: entity, id: mod_register): unknown Returns the matching behavior. Make sure to ---@type it for autocomplete!
     ---@field draw fun(self: entity) Draw this entity!
     ---@field update_box_ps fun(self: entity) Updates the hitbox position and size.
     ---@field update_box_hash fun(self: entity) Updates the hitbox spatial hash.
@@ -70,6 +84,19 @@ function blueprintmt.spawn(bl, tr)
     hitboxes[self] = box
     hitbox_parents[box] = self
     entities[#entities+1] = self
+    local add_behavior = data.behaviors
+    local b_added = {}
+    local b_list = {}
+    for i = 1, #add_behavior do
+        local behavior = add_behavior[i]
+        if b_added[behavior.id] then error("Duplicate behavior! "..behavior.id) end
+        b_added[behavior.id] = true
+        local b_class = registered_behaviors[behavior.id]
+        local new = setmetatable({}, b_class)
+        b_list[#b_list+1] = new
+        new:constructor(self, behavior.conf)
+    end
+    entity_behaviors[self] = b_list
     if data.on_summon then data.on_summon(self) end
     return self
 end
@@ -79,13 +106,21 @@ function entitymt.destroy(self)
     hitboxes[self] = nil
     hitbox_parents[box] = nil
     box:destroy()
-    Behavior.clear(self)
+    entity_behaviors[self] = nil
     for i = 1, #entities do
         if entities[i] == self then table.remove(entities, i) break end
     end
     local hooks = self.linked_hooks
     for hook in pairs(hooks) do
         hook:remove_entity_linkup(self)
+    end
+end
+function entitymt.get_behavior(self, id)
+    local list = entity_behaviors[self]
+    for i = 1, #list do
+        local b = list[i]
+        local cl = getmetatable(b)
+        if cl.__id == id then return b end
     end
 end
 function entitymt.draw(self)

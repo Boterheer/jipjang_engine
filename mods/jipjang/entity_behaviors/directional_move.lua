@@ -1,26 +1,14 @@
 ---@param mod mod.jipjang
 ---@param dependencies mod.jipjang.dependencies
 return function(mod, dependencies)
-    -- A lot of typedef here. I'll explain it step-by-step.
+    ---@class mod.jipjang.behaviors.directional_move.data: behavior<mod.jipjang.behaviors.directional_move>
+    ---@field move_tick fun(self: mod.jipjang.behaviors.directional_move)
 
-    -- The line below defines the type of a behavior instance.
-    -- A behavior instance is a behavior linked to an entity.
-
-    ---@class mod.jipjang.behaviors.directional_move.instance: mod.jipjang.behaviors.directional_move
+    ---@class mod.jipjang.behaviors.directional_move: mod.jipjang.behaviors.directional_move.data
     ---@field entity entity
     ---@field speed number
 
-    -- Here I define the type of data sent to behavior:link.
-
-    ---@class mod.jipjang.behaviors.directional_move.parameters
-    ---@field speed number
-
-    -- And lastly, I hook it all together and define the actual behavior class below, which contains the methods.
-
-    ---@class mod.jipjang.behaviors.directional_move: behavior_data<mod.jipjang.behaviors.directional_move.instance, mod.jipjang.behaviors.directional_move.parameters>
-    ---@field move_tick fun(self: mod.jipjang.behaviors.directional_move.instance)
-
-    ---@type mod.jipjang.behaviors.directional_move
+    ---@type mod.jipjang.behaviors.directional_move.data
     local directional_move = {
         constructor = function(self, entity, params) -- Constructor is called when the behavior is linked to an entity.
             self.entity = entity -- Just add the fields, and you're good to go.
@@ -39,5 +27,5 @@ return function(mod, dependencies)
         end
     }
     -- Then register the behavior to save it in RAM.
-    Behavior.register(mod:register("directional_move"), directional_move)
+    Entity.register_behavior(mod:register("directional_move"), directional_move)
 end

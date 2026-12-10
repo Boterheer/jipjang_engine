@@ -15,8 +15,10 @@ return function(mod, dependencies)
             end,
             tick = function(self, _) -- Tick doesn't come with any data.
                 self.transform.rotation = self.transform.rotation + 0.05 -- Rotate counter-clockwise.
-                local behavior = Behavior.get_linked(mod:register("directional_move"), self, "mod.jipjang.behaviors.directional_move.instance") -- Returns the behavior instance
-                behavior:move_tick() -- Call a move-tick!!
+
+                ---@type mod.jipjang.behaviors.directional_move
+                local movement = self:get_behavior(mod:register("directional_move")) -- Get the directional_move behavior added earlier.
+                movement:move_tick() -- Call a move tick.
 
                 local cols = self:update_get_collisions() -- update_get_collisions moves the hitbox before checking for collisions.
                 for i = 1, #cols do -- Loop over all collisions
@@ -30,11 +32,15 @@ return function(mod, dependencies)
                 self:draw()
             end
         },
+        behaviors = {
+            {
+                id = mod:register("directional_move"), -- The player uses directional movement.
+                conf = {
+                    speed = 2 -- Pass in the requested movement speed as well.
+                }
+            }
+        },
         on_summon = function(self) -- When this entity is summoned, link up the 3 events.
-            local directional_move = Behavior.get(mod:register("directional_move"), "mod.jipjang.behaviors.directional_move.parameters")
-            directional_move:link(self, {
-                speed = 2
-            })
             Run.tick:entity_linkup(self, "tick")
             Run.draw.middleground[1]:entity_linkup(self, "draw")
             Input.key_pressed:entity_linkup(self, "key_pressed")

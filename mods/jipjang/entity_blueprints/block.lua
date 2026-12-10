@@ -10,6 +10,9 @@ return function(mod, dependencies)
                 self:draw()
             end
         },
+        behaviors = { -- Block doesn't have any behaviors.
+
+        },
         on_summon = function(self) -- Called when an entity is summoned. Commonly used to link up methods to hooks.
             -- This can be confusing. It makes use of the layer system.
             -- draw.middleground[1] is a hook called on one of the graphics layers.
