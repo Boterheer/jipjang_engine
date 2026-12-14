@@ -8,7 +8,7 @@ require("tilemap")
 function love.load()
     TILE.clear(32, 32)
     local ts = TILE.get_tileset(1)
-    TILE.set(0, 0, ts[2])
+    TILE.set_tile(0, 0, ts[2])
 end
 
 function love.update(dt)

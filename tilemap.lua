@@ -110,13 +110,13 @@ end
 ---@param x number
 ---@param y number
 ---@param type tiletype
-function TILE.set(x, y, type)
+function TILE.set_tile(x, y, type)
     tiles[get_index_at(x, y)] = type
 end
 ---@param x number
 ---@param y number
 ---@return tiletype
-function TILE.get(x, y)
+function TILE.get_tile(x, y)
     return tiles[get_index_at(x, y)]
 end
 
