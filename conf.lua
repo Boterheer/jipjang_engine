@@ -1,6 +1,6 @@
 function love.conf(t)
-    t.console = true
-    t.window.vsync = 0
-    t.window.resizable = true
     t.window.title = "Jipjang Engine"
+    t.window.resizable = true
+    t.window.vsync = false
+    t.console = true
 end

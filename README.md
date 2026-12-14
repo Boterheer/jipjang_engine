@@ -2,10 +2,9 @@ Jipjang Engine!!
 
 Made by Jipjang Studios.
 
-An awesome moddable game made in Love2D.
-Use Hooks to link to events, and replace existing behavior with ease.
-Graphics layers allow for easy occlusion checking for awesome shader effects!!
-Many features planned, so stay tuned!!
+My biggest project yet.
+This game is gonna be heavily inspired by SMBX, but it'll include elements from many other games as well.
+So stick around while I'm developing this crazy project!
 
 Currently, the game is completely unplayable and has no content at all.
 This repo is only public just for you to follow along with development.
