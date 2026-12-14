@@ -101,7 +101,7 @@ function TILE.clear(w, h)
 end
 ---@param i number
 ---@return tileset
-function TILE.get_set(i)
+function TILE.get_tileset(i)
     return tilesets[i]
 end
 local function get_index_at(x, y)
