@@ -50,6 +50,7 @@ local function add_tileset(data)
             ---@class tiletype
             ---@field set tileset
             ---@field quad userdata
+            ---@field quad_size number
             ---@field solid tile_solid
             ---@field friction number
             local tile = {}
@@ -80,6 +81,16 @@ add_tileset({
             include = {"0,0"},
             solid = "none"
         }
+    }
+})
+add_tileset({
+    name = "Jipjang Engine x32",
+    image_path = "assets/tilesets/jipjang engine/tilesx32.png",
+    layer = 1,
+    tile_size = 32,
+    tile_gap = 2,
+    special_tiles = {
+
     }
 })
 
@@ -119,6 +130,18 @@ end
 function TILE.get_tile(x, y)
     return tiles[get_index_at(x, y)]
 end
+---@param x number
+---@param y number
+---@return number, number
+function TILE.to_world(x, y)
+    return x*16, y*16
+end
+---@param x number
+---@param y number
+---@return number, number
+function TILE.to_tile(x, y)
+    return math.floor((x+8)/16), math.floor((y+8)/16)
+end
 
 function TILE.draw()
     for y = 1, height do
@@ -126,7 +149,8 @@ function TILE.draw()
             local real_x, real_y = x-1, y-1
             local t = tiles[get_index_at(real_x, real_y)]
             local ts = t.set
-            lg.draw(ts.image, t.quad, real_x*16, real_y*16)
+            local q_size = ts.tile_size
+            lg.draw(ts.image, t.quad, real_x*16, real_y*16, 0, 16/q_size, 16/q_size, q_size, q_size)
         end
     end
 end
