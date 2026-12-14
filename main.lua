@@ -1,14 +1,46 @@
+local lg = love.graphics
+
+lg.setDefaultFilter("nearest", "nearest")
+lg.setLineStyle("rough")
+
+require("tilemap")
 
 function love.load()
-    
+    TILE.clear(32, 32)
+    local ts = TILE.get_set(1)
+    TILE.set(0, 0, ts[2])
 end
 
 function love.update(dt)
     
 end
 
-function love.draw()
+local c = lg.newCanvas(960, 540)
+local win_w, win_h = lg.getDimensions()
+local h_win_w, h_win_h = win_w/2, win_h/2
+local scale = math.min(
+    win_w/960,
+    win_h/540
+)
+function love.resize(w, h)
+    win_w, win_h = w, h
+    h_win_w, h_win_h = win_w/2, win_h/2
+    scale = math.min(
+        win_w/960,
+        win_h/540
+    )
+end
 
+function love.draw()
+    lg.push()
+    lg.setCanvas(c)
+    lg.clear(1, 1, 1)
+    lg.translate(480, 270)
+    lg.scale(2)
+    TILE.draw()
+    lg.setCanvas()
+    lg.pop()
+    lg.draw(c, h_win_w, h_win_h, 0, scale, scale, 480, 270)
 end
 
 function love.run()

@@ -1,0 +1,132 @@
+---@type tileset[]
+local tilesets = {}
+
+---@alias tile_solid
+---| "none"
+---| "full"
+---| "semi"
+
+---@class special_tile_data
+---@field include string[]
+---@field solid tile_solid?
+---@field friction number?
+
+---@class tileset_data
+---@field name string
+---@field image_path string
+---@field layer number
+---@field tile_size number
+---@field tile_gap number
+---@field special_tiles special_tile_data[]
+
+local lg = love.graphics
+
+---@param data tileset_data
+local function add_tileset(data)
+    ---@class tileset
+    ---@field [number] tiletype
+    ---@field name string
+    ---@field image userdata
+    ---@field tile_size number
+    ---@field layer number
+    local self = {}
+
+    local img = lg.newImage(data.image_path)
+    local img_w, img_h = img:getDimensions()
+    local tile_step = data.tile_size+data.tile_gap
+    local r_x, r_y = img_w/tile_step, img_h/tile_step
+
+    local tileset_cases = {}
+    for i = 1, #data.special_tiles do
+        local case = data.special_tiles[i]
+        for j = 1, #case.include do
+            tileset_cases[case.include[j]] = case
+        end
+    end
+
+    for y = 1, r_y do
+        for x = 1, r_x do
+            local q = lg.newQuad((x-1)*tile_step, (y-1)*tile_step, data.tile_size, data.tile_size, img_w, img_h)
+            ---@class tiletype
+            ---@field set tileset
+            ---@field quad userdata
+            ---@field solid tile_solid
+            ---@field friction number
+            local tile = {}
+            local case = tileset_cases[(x-1)..","..(y-1)] or {}
+            tile.set = self
+            tile.quad = q
+            tile.solid = case.solid or "full"
+            tile.friction = case.friction or 1
+            self[#self+1] = tile
+        end
+    end
+
+    self.name = data.name
+    self.image = img
+    self.tile_size = data.tile_size
+    self.layer = data.layer
+    tilesets[#tilesets+1] = self
+end
+
+add_tileset({
+    name = "Jipjang Engine Default",
+    image_path = "assets/tilesets/jipjang engine/tiles.png",
+    layer = 1,
+    tile_size = 16,
+    tile_gap = 2,
+    special_tiles = {
+        {
+            include = {"0,0"},
+            solid = "none"
+        }
+    }
+})
+
+TILE = {}
+
+---@type tiletype[]
+local tiles = {}
+local width, height
+
+---@param w number
+---@param h number
+function TILE.clear(w, h)
+    width, height = w, h
+    for _ = 1, height do
+        for _ = 1, width do
+            tiles[#tiles+1] = tilesets[1][1]
+        end
+    end
+end
+---@param i number
+---@return tileset
+function TILE.get_set(i)
+    return tilesets[i]
+end
+local function get_index_at(x, y)
+    return 1+x%width+y*width
+end
+---@param x number
+---@param y number
+---@param type tiletype
+function TILE.set(x, y, type)
+    tiles[get_index_at(x, y)] = type
+end
+---@param x number
+---@param y number
+---@return tiletype
+function TILE.get(x, y)
+    return tiles[get_index_at(x, y)]
+end
+
+function TILE.draw()
+    for y = 1, height do
+        for x = 1, width do
+            local real_x, real_y = x-1, y-1
+            local t = tiles[get_index_at(real_x, real_y)]
+            local ts = t.set
+            lg.draw(ts.image, t.quad, real_x*16, real_y*16)
+        end
+    end
+end
