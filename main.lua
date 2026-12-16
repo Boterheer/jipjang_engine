@@ -13,6 +13,7 @@ Mouse_x = 0
 Mouse_y = 0
 
 require("tilemap")
+require("player")
 
 function love.load()
     Tile.clear(32, 32)
@@ -20,6 +21,8 @@ function love.load()
     local ts2 = Tile.get_tileset(2)
     Tile.set_tile(0, 0, ts[2])
     Tile.set_tile(2, 0, ts2[1])
+
+    Player.new(0, 0, 1, 1)
 end
 
 local c = lg.newCanvas(960, 540)
@@ -54,16 +57,9 @@ end
 
 update_mouse_pos()
 
-local x, y = 0, 0
 function love.update()
     update_mouse_pos()
-
-    local ts = Tile.get_tileset(1)
-    local gmx, gmy = Tile.to_tile(Mouse_x, Mouse_y)
-    x, y = Tile.to_world(gmx, gmy)
-    if lm.isDown(1) then
-        Tile.set_tile(gmx, gmy, ts[2])
-    end
+    Player.update()
 end
 
 function love.draw()
@@ -73,7 +69,7 @@ function love.draw()
     lg.translate(480, 270)
     lg.scale(2)
     Tile.draw()
-    lg.circle("fill", x, y, 8)
+    Player.draw()
     lg.setCanvas()
     lg.pop()
     lg.draw(c, h_win_w, h_win_h, 0, scale, scale, 480, 270)

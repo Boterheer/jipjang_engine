@@ -72,7 +72,7 @@ end
 
 add_tileset({
     name = "Jipjang Engine Default",
-    image_path = "assets/tilesets/jipjang engine/tiles.png",
+    image_path = "assets/tilesets/jipjang_engine/tiles.png",
     layer = 1,
     tile_size = 16,
     tile_gap = 2,
@@ -85,7 +85,7 @@ add_tileset({
 })
 add_tileset({
     name = "Jipjang Engine x32",
-    image_path = "assets/tilesets/jipjang engine/tilesx32.png",
+    image_path = "assets/tilesets/jipjang_engine/tilesx32.png",
     layer = 1,
     tile_size = 32,
     tile_gap = 2,
