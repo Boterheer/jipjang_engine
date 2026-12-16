@@ -94,7 +94,7 @@ add_tileset({
     }
 })
 
-TILE = {}
+Tile = {}
 
 ---@type tiletype[]
 local tiles = {}
@@ -102,7 +102,7 @@ local width, height
 
 ---@param w number
 ---@param h number
-function TILE.clear(w, h)
+function Tile.clear(w, h)
     width, height = w, h
     for _ = 1, height do
         for _ = 1, width do
@@ -112,7 +112,7 @@ function TILE.clear(w, h)
 end
 ---@param i number
 ---@return tileset
-function TILE.get_tileset(i)
+function Tile.get_tileset(i)
     return tilesets[i]
 end
 local function get_index_at(x, y)
@@ -121,36 +121,36 @@ end
 ---@param x number
 ---@param y number
 ---@param type tiletype
-function TILE.set_tile(x, y, type)
+function Tile.set_tile(x, y, type)
     tiles[get_index_at(x, y)] = type
 end
 ---@param x number
 ---@param y number
 ---@return tiletype
-function TILE.get_tile(x, y)
+function Tile.get_tile(x, y)
     return tiles[get_index_at(x, y)]
 end
 ---@param x number
 ---@param y number
 ---@return number, number
-function TILE.to_world(x, y)
+function Tile.to_world(x, y)
     return x*16, y*16
 end
 ---@param x number
 ---@param y number
 ---@return number, number
-function TILE.to_tile(x, y)
+function Tile.to_tile(x, y)
     return math.floor((x+8)/16), math.floor((y+8)/16)
 end
 
-function TILE.draw()
+function Tile.draw()
     for y = 1, height do
         for x = 1, width do
             local real_x, real_y = x-1, y-1
             local t = tiles[get_index_at(real_x, real_y)]
             local ts = t.set
             local q_size = ts.tile_size
-            lg.draw(ts.image, t.quad, real_x*16, real_y*16, 0, 16/q_size, 16/q_size, q_size, q_size)
+            lg.draw(ts.image, t.quad, real_x*16, real_y*16, 0, 16/q_size, 16/q_size, q_size/2, q_size/2)
         end
     end
 end
