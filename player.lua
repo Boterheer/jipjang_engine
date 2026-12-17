@@ -61,8 +61,14 @@ local function update_player(self)
     local ax = btoint[lk.isDown(inp.right)]-btoint[lk.isDown(inp.left)]
     local ay = btoint[lk.isDown(inp.down)]-btoint[lk.isDown(inp.up)]
 
+    local t
+
     self.x = self.x + ax*0.8
+    t = Tile.get_tile(Tile.to_tile(self.x, self.y))
+    if t.solid == "full" then self.x = self.x - ax*0.8 end
     self.y = self.y + ay*0.8
+    t = Tile.get_tile(Tile.to_tile(self.x, self.y))
+    if t.solid == "full" then self.y = self.y - ay*0.8 end
 end
 ---@param self player
 local function draw_player(self)

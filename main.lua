@@ -11,18 +11,28 @@ Time = 0
 Mouse_x = 0
 ---@type number
 Mouse_y = 0
+---@type number
+World_mouse_x = 0
+---@type number
+World_mouse_y = 0
+
+---@type {x: number, y: number, rotation: number, zoom: number}
+Camera = {
+    x = 0,
+    y = 0,
+    rotation = 0,
+    zoom = 1
+}
 
 require("tilemap")
 require("player")
 
+---@type player
+local focus
 function love.load()
     Tile.clear(32, 32)
-    local ts = Tile.get_tileset(1)
-    local ts2 = Tile.get_tileset(2)
-    Tile.set_tile(0, 0, ts[2])
-    Tile.set_tile(2, 0, ts2[1])
 
-    Player.new(0, 0, 1, 1)
+    focus = Player.new(32, 32, 1, 1)
 end
 
 local c = lg.newCanvas(960, 540)
@@ -53,24 +63,46 @@ local function update_mouse_pos()
     if my < -135 then my = -135 end
     Mouse_x = mx
     Mouse_y = my
+    World_mouse_x = mx+Camera.x
+    World_mouse_y = my+Camera.y
 end
 
 update_mouse_pos()
 
 function love.update()
     update_mouse_pos()
+
+    local ts = Tile.get_tileset(1)
+    local gmx, gmy = Tile.to_tile(World_mouse_x, World_mouse_y)
+    if lm.isDown(1) then
+        Tile.set_tile(gmx, gmy, ts[2])
+    end
+    if lm.isDown(2) then
+        Tile.set_tile(gmx, gmy, ts[1])
+    end
+
     Player.update()
+
+    Camera.x, Camera.y = focus.x, focus.y
 end
 
 function love.draw()
     lg.push()
-    lg.setCanvas(c)
-    lg.clear()
-    lg.translate(480, 270)
-    lg.scale(2)
-    Tile.draw()
-    Player.draw()
-    lg.setCanvas()
+        lg.setCanvas(c)
+        lg.clear()
+        lg.translate(480, 270)
+        lg.scale(2)
+
+        lg.push()
+            lg.translate(-Camera.x, -Camera.y)
+            lg.rotate(-Camera.rotation)
+            lg.scale(Camera.zoom)
+
+            Tile.draw()
+            Player.draw()
+        lg.pop()
+
+        lg.setCanvas()
     lg.pop()
     lg.draw(c, h_win_w, h_win_h, 0, scale, scale, 480, 270)
 end

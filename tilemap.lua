@@ -104,10 +104,18 @@ local width, height
 ---@param h number
 function Tile.clear(w, h)
     width, height = w, h
-    for _ = 1, height do
-        for _ = 1, width do
+    for _ = 1, width do
+        tiles[#tiles+1] = tilesets[1][2]
+    end
+    for _ = 1, height-2 do
+        tiles[#tiles+1] = tilesets[1][2]
+        for _ = 1, width-2 do
             tiles[#tiles+1] = tilesets[1][1]
         end
+        tiles[#tiles+1] = tilesets[1][2]
+    end
+    for _ = 1, width do
+        tiles[#tiles+1] = tilesets[1][2]
     end
 end
 ---@param i number
@@ -122,13 +130,17 @@ end
 ---@param y number
 ---@param type tiletype
 function Tile.set_tile(x, y, type)
+    if x < 0 then return end
+    if x > width-1 then return end
+    if y < 0 then return end
+    if y > height-1 then return end
     tiles[get_index_at(x, y)] = type
 end
 ---@param x number
 ---@param y number
 ---@return tiletype
 function Tile.get_tile(x, y)
-    return tiles[get_index_at(x, y)]
+    return tiles[get_index_at(x, y)] or tilesets[1][1]
 end
 ---@param x number
 ---@param y number
