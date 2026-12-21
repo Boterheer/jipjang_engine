@@ -26,10 +26,19 @@ local characters = {
                 move_type = "static",
                 move_speed = 0.3,
                 run_speed = 0.8,
-                can_control_in_air = true,
+
+                move_type_air_modifier = true,
+                air_move_type = "dynamic",
+                air_acceleration = 0.03,
+                air_turn_acceleration = 0.03,
+                air_friction = 0.03,
+                air_deceleration = 0.004,
+                air_move_speed = 0.3,
+                air_run_speed = 0.8,
 
                 jump_type = "gravity",
-                jump_force = 0.8,
+                jump_force = 1.2,
+                jump_boost = 0.6,
                 jump_gravity = 0.01,
 
                 gravity = 0.02,
@@ -40,6 +49,7 @@ local characters = {
                 wall_bounce_recharge_jump = true,
 
                 wall_bounce_nojump_modifier = true,
+                wall_bounceup_nojump_static = -1
             }
         }
     }
@@ -214,9 +224,51 @@ local function update_player(self)
     local char = characters[self.character]
     local stats = char.powerup_stats[self.powerup_state]
 
-    if stats.can_control_in_air or (self.airtime < stats.coyotetime) then
-        local speed = lk.isDown(inp.run) and stats.run_speed or stats.move_speed
-        if stats.move_type == "static" then self.vx = ax*speed end
+    do
+        local move_type = stats.air_move_type
+        local move_speed = stats.air_move_speed
+        local run_speed = stats.air_run_speed
+        local acceleration = stats.air_acceleration
+        local turn_acceleration = stats.air_turn_acceleration
+        local friction = stats.air_friction
+        local deceleration = stats.air_deceleration
+        if (not stats.move_type_air_modifier) or (self.airtime < stats.coyotetime) then
+            move_type = stats.move_type
+            move_speed = stats.move_speed
+            run_speed = stats.run_speed
+            acceleration = stats.acceleration
+            turn_acceleration = stats.turn_acceleration
+            friction = stats.friction
+            deceleration = stats.deceleration
+        end
+
+        if move_type == "instantstop" then
+            self.vx = 0
+        elseif move_type == "gradualstop" then
+            if self.vx > 0 then self.vx = math.max(self.vx-friction, 0) end
+            if self.vx < 0 then self.vx = math.min(self.vx+friction, 0) end
+        else
+            local speed = lk.isDown(inp.run) and run_speed or move_speed
+            if move_type == "static" then
+                self.vx = ax*speed
+            elseif move_type == "dynamic" then
+                if ax == 0 then
+                    if self.vx > 0 then self.vx = math.max(self.vx-friction, 0) end
+                    if self.vx < 0 then self.vx = math.min(self.vx+friction, 0) end
+                else
+                    local sp = self.vx*ax
+                    if sp > speed then
+                        self.vx = self.vx - ax*deceleration
+                        if self.vx*ax < speed then self.vx = ax*speed end
+                    else
+                        if math.sign(self.vx) ~= ax then self.vx = self.vx + turn_acceleration*ax
+                        else self.vx = self.vx + acceleration*ax end
+
+                        if self.vx*ax > speed then self.vx = ax*speed end
+                    end
+                end
+            end
+        end
     end
 
     if stats.jump_type == "gravity" then
