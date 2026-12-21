@@ -22,7 +22,8 @@ local characters = {
         powerup_stats = {
             small = {
                 coyotetime = 24,
-                step_height = 4,
+                nudge_up = 4,
+                nudge_down = 2,
 
                 move_type = "static",
                 move_speed = 0.3,
@@ -370,11 +371,13 @@ local function physics_tick(self)
     self.x = self.x + self.vx
     fix, r = get_solid_tile_fix_x(self, math.sign(self.vx))
     if fix and r then
-        local bottom = self.y+self.height/2
-        local r_top = r.y-r.height/2
-        local step = r_top-bottom
-        if step > -stats.step_height then
-            self.y = self.y+step-col_fix_margin
+        local top, bottom = self.y-self.height/2, self.y+self.height/2
+        local r_top, r_bottom = r.y-r.height/2, r.y+r.height/2
+        local nudge_up, nudge_down = r_top-bottom, r_bottom-top
+        if nudge_up > -stats.nudge_up then
+            self.y = self.y+nudge_up-col_fix_margin
+        elseif nudge_down < stats.nudge_down then
+            self.y = self.y+nudge_down+col_fix_margin
         else
             self.x = self.x + fix
             self.wall = -math.sign(self.vx)
