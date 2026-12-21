@@ -17,6 +17,7 @@ local tilesets = {}
 ---@field layer number
 ---@field tile_size number
 ---@field tile_gap number
+---@field exclude_tiles string[]
 ---@field special_tiles special_tile_data[]
 
 local lg = love.graphics
@@ -44,22 +45,30 @@ local function add_tileset(data)
         end
     end
 
+    local excluded = {}
+    for i = 1, #data.exclude_tiles do
+        excluded[data.exclude_tiles[i]] = true
+    end
+
     for y = 1, r_y do
         for x = 1, r_x do
-            local q = lg.newQuad((x-1)*tile_step, (y-1)*tile_step, data.tile_size, data.tile_size, img_w, img_h)
-            ---@class tiletype
-            ---@field set tileset
-            ---@field quad userdata
-            ---@field quad_size number
-            ---@field solid tile_solid
-            ---@field friction number
-            local tile = {}
-            local case = tileset_cases[(x-1)..","..(y-1)] or {}
-            tile.set = self
-            tile.quad = q
-            tile.solid = case.solid or "full"
-            tile.friction = case.friction or 1
-            self[#self+1] = tile
+            local str = (x-1)..","..(y-1)
+            if not excluded[str] then
+                local q = lg.newQuad((x-1)*tile_step, (y-1)*tile_step, data.tile_size, data.tile_size, img_w, img_h)
+                ---@class tiletype
+                ---@field set tileset
+                ---@field quad userdata
+                ---@field quad_size number
+                ---@field solid tile_solid
+                ---@field friction number
+                local tile = {}
+                local case = tileset_cases[str] or {}
+                tile.set = self
+                tile.quad = q
+                tile.solid = case.solid or "full"
+                tile.friction = case.friction or 1
+                self[#self+1] = tile
+            end
         end
     end
 
@@ -76,6 +85,12 @@ add_tileset({
     layer = 1,
     tile_size = 16,
     tile_gap = 2,
+    exclude_tiles = {
+        "3,0", "4,0", "5,0", "6,0", "7,0",
+        "2,3", "3,3", "6,3", "7,3",
+        "4,4", "5,4", "6,4", "7,4",
+        "4,5", "5,5", "6,5", "7,5"
+    },
     special_tiles = {
         {
             include = {"0,0"},
@@ -89,6 +104,7 @@ add_tileset({
     layer = 1,
     tile_size = 32,
     tile_gap = 2,
+    exclude_tiles = {},
     special_tiles = {
 
     }

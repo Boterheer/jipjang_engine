@@ -76,13 +76,15 @@ end
 
 update_mouse_pos()
 
+---@type number
+local brush = 2
 function love.update()
     update_mouse_pos()
 
     local ts = Tile.get_tileset(1)
     local gmx, gmy = Tile.to_tile(World_mouse_x, World_mouse_y)
     if lm.isDown(1) then
-        Tile.set_tile(gmx, gmy, ts[2])
+        Tile.set_tile(gmx, gmy, ts[brush])
     end
     if lm.isDown(2) then
         Tile.set_tile(gmx, gmy, ts[1])
@@ -101,7 +103,7 @@ function love.draw()
         lg.scale(2)
 
         lg.push()
-            lg.translate(-Camera.x, -Camera.y)
+            lg.translate(-math.floor(Camera.x), -math.floor(Camera.y))
             lg.rotate(-Camera.rotation)
             lg.scale(Camera.zoom)
 
@@ -109,9 +111,29 @@ function love.draw()
             Player.draw()
         lg.pop()
 
+        local ts = Tile.get_tileset(1)
+        local t = ts[brush]
+        lg.draw(ts.image, t.quad, Mouse_x, Mouse_y, 0, 1, 1, ts.tile_size/2, ts.tile_size/2)
+
         lg.setCanvas()
     lg.pop()
     lg.draw(c, h_win_w, h_win_h, 0, scale, scale, 480, 270)
+end
+
+local lw = love.window
+function love.keypressed(key, _, is_repeat)
+    if is_repeat then return end
+
+    if key == "f11" then
+        lw.setFullscreen(not lw.getFullscreen())
+    end
+end
+
+function love.wheelmoved(_, y)
+    local ts = Tile.get_tileset(1)
+    brush = brush + y
+    if brush < 2 then brush = #ts end
+    if brush > #ts then brush = 2 end
 end
 
 function love.run()
