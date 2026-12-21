@@ -313,18 +313,34 @@ local function get_solid_tile_fix_y(self, dir)
         if rect.solid == "full" then
             if (tl_x < r_br_x) and (br_x > r_tl_x) and (tl_y < r_br_y) and (br_y > r_tl_y) then
                 if rect.slope then
-                    local y_l, y_r
-                    if rect.slope == "r" then
-                        y_l = r_br_y - (tl_x-r_tl_x)*(rect.height/rect.width)
-                        y_r = r_br_y - (br_x-r_tl_x)*(rect.height/rect.width)
-                    elseif rect.slope == "l" then
-                        y_l = r_br_y + (tl_x-r_br_x)*(rect.height/rect.width)
-                        y_r = r_br_y + (br_x-r_br_x)*(rect.height/rect.width)
-                    end
-                    local y = math.max(math.min(y_l, y_r), r_tl_y)
+                    if (rect.slope == "ud_l") or (rect.slope == "ud_r") then
+                        local y_l, y_r
+                        if rect.slope == "ud_r" then
+                            y_l = r_tl_y + (tl_x-r_tl_x)*(rect.height/rect.width)
+                            y_r = r_tl_y + (br_x-r_tl_x)*(rect.height/rect.width)
+                        elseif rect.slope == "ud_l" then
+                            y_l = r_tl_y - (tl_x-r_br_x)*(rect.height/rect.width)
+                            y_r = r_tl_y - (br_x-r_br_x)*(rect.height/rect.width)
+                        end
+                        local y = math.min(math.max(y_l, y_r), r_br_y)
 
-                    if br_y > y then
-                        new_min = (y-br_y-col_fix_margin)*dir
+                        if tl_y < y then
+                            new_min = (y-tl_y-col_fix_margin)*dir
+                        end
+                    else
+                        local y_l, y_r
+                        if rect.slope == "r" then
+                            y_l = r_br_y - (tl_x-r_tl_x)*(rect.height/rect.width)
+                            y_r = r_br_y - (br_x-r_tl_x)*(rect.height/rect.width)
+                        elseif rect.slope == "l" then
+                            y_l = r_br_y + (tl_x-r_br_x)*(rect.height/rect.width)
+                            y_r = r_br_y + (br_x-r_br_x)*(rect.height/rect.width)
+                        end
+                        local y = math.max(math.min(y_l, y_r), r_tl_y)
+
+                        if br_y > y then
+                            new_min = (y-br_y-col_fix_margin)*dir
+                        end
                     end
                 else
                     if dir < 0 then new_min = (r_br_y-tl_y+col_fix_margin)*dir
@@ -389,17 +405,19 @@ local function physics_tick(self)
     fix, r = get_solid_tile_fix_y(self, math.sign(self.vy))
     if fix and r then
         self.y = self.y + fix
-        if self.vy > 0 then
+        if fix < 0 then
             self.airtime = 0
+            local new_vy = 0
+            if r.slope == "l" then
+                new_vy = self.vx*(r.height/r.width)
+            end
+            if r.slope == "r" then
+                new_vy = -self.vx*(r.height/r.width)
+            end
+            self.vy = math.min(self.vy, new_vy)
+        else
+            self.vy = 0
         end
-        local new_vy = 0
-        if r.slope == "l" then
-            new_vy = self.vx*(r.height/r.width)
-        end
-        if r.slope == "r" then
-            new_vy = -self.vx*(r.height/r.width)
-        end
-        self.vy = math.min(self.vy, new_vy)
     end
 end
 ---@param self player
@@ -407,7 +425,6 @@ local function update_player(self)
     local inp = input_maps[self.input_map]
 
     local ax = btoint[lk.isDown(inp.right)]-btoint[lk.isDown(inp.left)]
-    local ay = btoint[lk.isDown(inp.down)]-btoint[lk.isDown(inp.up)]
 
     local char = characters[self.character]
     local stats = char.powerup_stats[self.powerup_state]
