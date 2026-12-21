@@ -426,10 +426,10 @@ local function physics_tick(self)
         if fix < 0 then
             self.airtime = 0
             local new_vy = 0
-            if r.slope == "l" then
+            if (r.slope == "l") and (self.x-self.width/2 > r.x-r.width/2) then
                 new_vy = self.vx*(r.height/r.width)
             end
-            if r.slope == "r" then
+            if (r.slope == "r") and (self.x+self.width/2 < r.x+r.width/2) then
                 new_vy = -self.vx*(r.height/r.width)
             end
             self.vy = math.min(self.vy, new_vy)
