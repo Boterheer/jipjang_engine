@@ -253,9 +253,8 @@ local function get_overlapping_shapes(self)
 end
 ---@param self player
 ---@param dir number
----@return number?, table
+---@return number?, table?
 local function get_solid_tile_fix_x(self, dir)
-    ---@diagnostic disable-next-line: missing-return-value
     if dir == 0 then return end
 
     local hw, hh = self.width/2, self.height/2
@@ -268,6 +267,7 @@ local function get_solid_tile_fix_x(self, dir)
     local overlap = get_overlapping_shapes(self)
     for i = 1, #overlap do
         local rect = overlap[i]
+        local new_min
 
         local r_hw, r_hh = rect.width/2, rect.height/2
         local r_tl_x, r_tl_y = rect.x-r_hw, rect.y-r_hh
@@ -275,16 +275,14 @@ local function get_solid_tile_fix_x(self, dir)
 
         if (rect.solid == "full") and (rect.slope == nil) then
             if (tl_x < r_br_x) and (br_x > r_tl_x) and (tl_y < r_br_y) and (br_y > r_tl_y) then
-                if dir < 0 then
-                    local min_bef = min
-                    min = math.min(min or math.huge, (r_br_x-tl_x+col_fix_margin)*dir)
-                    if min ~= min_bef then min_rect = rect end
-                else
-                    local min_bef = min
-                    min = math.min(min or math.huge, (r_tl_x-br_x-col_fix_margin)*dir)
-                    if min ~= min_bef then min_rect = rect end
-                end
+                if dir < 0 then new_min = (r_br_x-tl_x+col_fix_margin)*dir
+                else new_min = (r_tl_x-br_x-col_fix_margin)*dir end
             end
+        end
+
+        if new_min and (new_min < (min or math.huge)) then
+            min = new_min
+            min_rect = rect
         end
     end
 
@@ -292,7 +290,7 @@ local function get_solid_tile_fix_x(self, dir)
 end
 ---@param self player
 ---@param dir number
----@return number?
+---@return number?, table?
 local function get_solid_tile_fix_y(self, dir)
     if dir == 0 then return end
 
@@ -300,11 +298,13 @@ local function get_solid_tile_fix_y(self, dir)
     local tl_x, tl_y = self.x-hw, self.y-hh
     local br_x, br_y = self.x+hw, self.y+hh
 
+    local min_rect
     local min
 
     local overlap = get_overlapping_shapes(self)
     for i = 1, #overlap do
         local rect = overlap[i]
+        local new_min
 
         local r_hw, r_hh = rect.width/2, rect.height/2
         local r_tl_x, r_tl_y = rect.x-r_hw, rect.y-r_hh
@@ -324,17 +324,22 @@ local function get_solid_tile_fix_y(self, dir)
                     local y = math.max(math.min(y_l, y_r), r_tl_y)
 
                     if br_y > y then
-                        min = math.min(min or math.huge, (y-br_y-col_fix_margin)*dir)
+                        new_min = (y-br_y-col_fix_margin)*dir
                     end
                 else
-                    if dir < 0 then min = math.min(min or math.huge, (r_br_y-tl_y+col_fix_margin)*dir)
-                    else min = math.min(min or math.huge, (r_tl_y-br_y-col_fix_margin)*dir) end
+                    if dir < 0 then new_min = (r_br_y-tl_y+col_fix_margin)*dir
+                    else new_min = (r_tl_y-br_y-col_fix_margin)*dir end
                 end
             end
         end
+
+        if new_min and (new_min < (min or math.huge)) then
+            min = new_min
+            min_rect = rect
+        end
     end
 
-    return min and min*dir
+    return min and min*dir, min_rect
 end
 ---@param self player
 local function physics_tick(self)
@@ -348,7 +353,7 @@ local function physics_tick(self)
     self.wall = 0
     self.x = self.x + self.vx
     fix, r = get_solid_tile_fix_x(self, math.sign(self.vx))
-    if fix then
+    if fix and r then
         local bottom = self.y+self.height/2
         local r_top = r.y-r.height/2
         local step = r_top-bottom
@@ -381,8 +386,8 @@ local function physics_tick(self)
 
     self.airtime = self.airtime + 1
     self.y = self.y + self.vy
-    fix = get_solid_tile_fix_y(self, math.sign(self.vy))
-    if fix then
+    fix, r = get_solid_tile_fix_y(self, math.sign(self.vy))
+    if fix and r then
         self.y = self.y + fix
         if self.vy > 0 then
             self.airtime = 0
