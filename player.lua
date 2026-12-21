@@ -26,24 +26,20 @@ local characters = {
                 move_type = "static",
                 move_speed = 0.3,
                 run_speed = 0.8,
-                can_control_in_air = false,
+                can_control_in_air = true,
 
                 jump_type = "gravity",
                 jump_force = 0.8,
-                jump_boost = 0.4,
                 jump_gravity = 0.01,
 
                 gravity = 0.02,
                 max_fall_speed = 2,
 
                 stop_on_wall = true,
-                wall_bounce = 1,
                 wall_bounceup_static = 1,
                 wall_bounce_recharge_jump = true,
 
                 wall_bounce_nojump_modifier = true,
-                wall_bounce_nojump = 0,
-                wall_bounceup_nojump_static = 0
             }
         }
     }
@@ -177,15 +173,18 @@ local function physics_tick(self)
         self.x = self.x + fix
         self.wall = -math.sign(self.vx)
         if stats.stop_on_wall then
-            local nojump = stats.wall_bounce_nojump_modifier and (not lk.isDown(inp.jump))
-
-            local bounce = nojump and stats.wall_bounce_nojump or stats.wall_bounce
-            local bounceup_static = nojump and stats.wall_bounceup_nojump_static or stats.wall_bounceup_static
-            local bounceup = nojump and stats.wall_bounceup_nojump or stats.wall_bounceup
+            local bounce = stats.wall_bounce
+            local bounceup_static = stats.wall_bounceup_static
+            local bounceup = stats.wall_bounceup
+            if stats.wall_bounce_nojump_modifier and (not lk.isDown(inp.jump)) then
+                bounce = stats.wall_bounce_nojump
+                bounceup_static = stats.wall_bounceup_nojump_static
+                bounceup = stats.wall_bounceup_nojump
+            end
 
             self.vx = bounce and -self.vx * bounce or 0
             self.vy = bounceup_static and -bounceup_static or bounceup and self.vy - bounceup or self.vy
-            if stats.wall_bounce_recharge_jump and (not nojump) then
+            if stats.wall_bounce_recharge_jump then
                 self.jump_timer = stats.jump_time or -1
                 self.airtime = math.huge
                 self.falling = false
@@ -234,7 +233,7 @@ local function update_player(self)
     if not lk.isDown(inp.jump) then self.buffered_jump = true end
     if lk.isDown(inp.jump) and self.buffered_jump and (self.airtime < stats.coyotetime) then
         self.vy = -stats.jump_force
-        self.vx = self.vx + ax*stats.jump_boost
+        if stats.jump_boost then self.vx = self.vx + ax*stats.jump_boost end
         self.jump_timer = stats.jump_time or -1
         self.airtime = math.huge
         self.falling = false
