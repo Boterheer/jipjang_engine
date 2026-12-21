@@ -38,11 +38,13 @@ require("entity")
 
 local lf = love.filesystem
 
+local level
+
 ---@type player
 local focus
 function love.load()
     Tile.clear(32, 32)
-    local level = lf.read("level")
+    level = lf.read("level")
     if level then Tile.load_string(level) end
 
     focus = Player.new(32, 32, 1, 1)
