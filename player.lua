@@ -22,6 +22,7 @@ local characters = {
         powerup_stats = {
             small = {
                 coyotetime = 24,
+                step_height = 4,
 
                 move_type = "static",
                 move_speed = 0.3,
@@ -252,13 +253,17 @@ local function get_overlapping_shapes(self)
 end
 ---@param self player
 ---@param dir number
----@return number|false
+---@return number?, table
 local function get_solid_tile_fix_x(self, dir)
-    if dir == 0 then return false end
+    ---@diagnostic disable-next-line: missing-return-value
+    if dir == 0 then return end
 
     local hw, hh = self.width/2, self.height/2
     local tl_x, tl_y = self.x-hw, self.y-hh
     local br_x, br_y = self.x+hw, self.y+hh
+
+    local min_rect
+    local min
 
     local overlap = get_overlapping_shapes(self)
     for i = 1, #overlap do
@@ -270,23 +275,32 @@ local function get_solid_tile_fix_x(self, dir)
 
         if (rect.solid == "full") and (rect.slope == nil) then
             if (tl_x < r_br_x) and (br_x > r_tl_x) and (tl_y < r_br_y) and (br_y > r_tl_y) then
-                if dir < 0 then return r_br_x-tl_x+col_fix_margin end
-                return r_tl_x-br_x-col_fix_margin
+                if dir < 0 then
+                    local min_bef = min
+                    min = math.min(min or math.huge, (r_br_x-tl_x+col_fix_margin)*dir)
+                    if min ~= min_bef then min_rect = rect end
+                else
+                    local min_bef = min
+                    min = math.min(min or math.huge, (r_tl_x-br_x-col_fix_margin)*dir)
+                    if min ~= min_bef then min_rect = rect end
+                end
             end
         end
     end
 
-    return false
+    return min and min*dir, min_rect
 end
 ---@param self player
 ---@param dir number
----@return number|false
+---@return number?
 local function get_solid_tile_fix_y(self, dir)
-    if dir == 0 then return false end
+    if dir == 0 then return end
 
     local hw, hh = self.width/2, self.height/2
     local tl_x, tl_y = self.x-hw, self.y-hh
     local br_x, br_y = self.x+hw, self.y+hh
+
+    local min
 
     local overlap = get_overlapping_shapes(self)
     for i = 1, #overlap do
@@ -310,17 +324,17 @@ local function get_solid_tile_fix_y(self, dir)
                     local y = math.max(math.min(y_l, y_r), r_tl_y)
 
                     if br_y > y then
-                        return y-br_y-col_fix_margin
+                        min = math.min(min or math.huge, (y-br_y-col_fix_margin)*dir)
                     end
                 else
-                    if dir < 0 then return r_br_y-tl_y+col_fix_margin end
-                    return r_tl_y-br_y-col_fix_margin
+                    if dir < 0 then min = math.min(min or math.huge, (r_br_y-tl_y+col_fix_margin)*dir)
+                    else min = math.min(min or math.huge, (r_tl_y-br_y-col_fix_margin)*dir) end
                 end
             end
         end
     end
 
-    return false
+    return min and min*dir
 end
 ---@param self player
 local function physics_tick(self)
@@ -329,31 +343,38 @@ local function physics_tick(self)
     local char = characters[self.character]
     local stats = char.powerup_stats[self.powerup_state]
 
-    local fix
+    local fix, r
 
     self.wall = 0
     self.x = self.x + self.vx
-    fix = get_solid_tile_fix_x(self, math.sign(self.vx))
+    fix, r = get_solid_tile_fix_x(self, math.sign(self.vx))
     if fix then
-        self.x = self.x + fix
-        self.wall = -math.sign(self.vx)
-        if stats.stop_on_wall then
-            local bounce = stats.wall_bounce
-            local bounceup_static = stats.wall_bounceup_static
-            local bounceup = stats.wall_bounceup
-            if stats.wall_bounce_nojump_modifier and (not lk.isDown(inp.jump)) then
-                bounce = stats.wall_bounce_nojump
-                bounceup_static = stats.wall_bounceup_nojump_static
-                bounceup = stats.wall_bounceup_nojump
-            end
+        local bottom = self.y+self.height/2
+        local r_top = r.y-r.height/2
+        local step = r_top-bottom
+        if step > -stats.step_height then
+            self.y = self.y+step-col_fix_margin
+        else
+            self.x = self.x + fix
+            self.wall = -math.sign(self.vx)
+            if stats.stop_on_wall then
+                local bounce = stats.wall_bounce
+                local bounceup_static = stats.wall_bounceup_static
+                local bounceup = stats.wall_bounceup
+                if stats.wall_bounce_nojump_modifier and (not lk.isDown(inp.jump)) then
+                    bounce = stats.wall_bounce_nojump
+                    bounceup_static = stats.wall_bounceup_nojump_static
+                    bounceup = stats.wall_bounceup_nojump
+                end
 
-            self.vx = bounce and -self.vx * bounce or 0
-            self.vy = bounceup_static and -bounceup_static or bounceup and self.vy - bounceup or self.vy
-            if stats.wall_bounce_recharge_jump then
-                self.jump_timer = stats.jump_time or -1
-                self.airtime = math.huge
-                self.falling = false
-                self.buffered_jump = false
+                self.vx = bounce and -self.vx * bounce or 0
+                self.vy = bounceup_static and -bounceup_static or bounceup and self.vy - bounceup or self.vy
+                if stats.wall_bounce_recharge_jump then
+                    self.jump_timer = stats.jump_time or -1
+                    self.airtime = math.huge
+                    self.falling = false
+                    self.buffered_jump = false
+                end
             end
         end
     end
