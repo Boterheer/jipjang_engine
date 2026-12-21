@@ -36,10 +36,14 @@ require("physics")
 require("player")
 require("entity")
 
+local lf = love.filesystem
+
 ---@type player
 local focus
 function love.load()
     Tile.clear(32, 32)
+    local level = lf.read("level")
+    if level then Tile.load_string(level) end
 
     focus = Player.new(32, 32, 1, 1)
 end
@@ -81,9 +85,6 @@ update_mouse_pos()
 local lk = love.keyboard
 local btoint = {[true]=1,[false]=0}
 
-local lf = love.filesystem
-local level = lf.read("level")
-Tile.load_string(level)
 local in_editor = true
 
 ---@type number

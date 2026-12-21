@@ -232,6 +232,7 @@ local width, height
 ---@param w number
 ---@param h number
 function Tile.clear(w, h)
+    tiles = {}
     width, height = w, h
     for _ = 1, width do
         tiles[#tiles+1] = tilesets[1][2]
