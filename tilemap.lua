@@ -54,6 +54,7 @@ local function add_tileset(data)
     ---@field image userdata
     ---@field tile_size number
     ---@field layer number
+    ---@field index number
     local self = {}
 
     local img = lg.newImage(data.image_path)
@@ -81,6 +82,7 @@ local function add_tileset(data)
                 local q = lg.newQuad((x-1)*tile_step, (y-1)*tile_step, data.tile_size, data.tile_size, img_w, img_h)
                 ---@class tiletype
                 ---@field set tileset
+                ---@field index number
                 ---@field quad userdata
                 ---@field shape tile_shape
                 ---@field solid tile_solid
@@ -88,11 +90,12 @@ local function add_tileset(data)
                 local tile = {}
                 local case = tileset_cases[str] or {}
                 tile.set = self
+                tile.index = #self+1
                 tile.quad = q
                 tile.shape = case.shape or "block"
                 tile.solid = case.solid or "full"
                 tile.friction = case.friction or 1
-                self[#self+1] = tile
+                self[tile.index] = tile
             end
         end
     end
@@ -101,7 +104,8 @@ local function add_tileset(data)
     self.image = img
     self.tile_size = data.tile_size
     self.layer = data.layer
-    tilesets[#tilesets+1] = self
+    self.index = #tilesets+1
+    tilesets[self.index] = self
 end
 
 add_tileset({
@@ -289,5 +293,28 @@ function Tile.draw()
             local q_size = ts.tile_size
             lg.draw(ts.image, t.quad, real_x*16, real_y*16, 0, 16/q_size, 16/q_size, q_size/2, q_size/2)
         end
+    end
+end
+
+---@return string
+function Tile.save_string()
+    local str = ""
+    for i = 1, #tiles do
+        local t = tiles[i]
+        local t_i, set_i = t.index, t.set.index
+        str = str..t_i..","..set_i..","
+    end
+    str = string.sub(str, 1, #str-1)
+    return str
+end
+---@param str string
+function Tile.load_string(str)
+    local lua_code = "return{"..str.."}"
+    local func = load(lua_code)
+    local t = func()
+    tiles = {}
+    for i = 1, #t, 2 do
+        local tile_i, set_i = t[i], t[i+1]
+        tiles[#tiles+1] = tilesets[set_i][tile_i]
     end
 end

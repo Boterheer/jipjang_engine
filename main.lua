@@ -76,23 +76,36 @@ end
 
 update_mouse_pos()
 
+local lk = love.keyboard
+local btoint = {[true]=1,[false]=0}
+
+local lf = love.filesystem
+local level = lf.read("level")
+Tile.load_string(level)
+local in_editor = true
+
 ---@type number
 local brush = 2
 function love.update()
     update_mouse_pos()
 
-    local ts = Tile.get_tileset(1)
-    local gmx, gmy = Tile.to_tile(World_mouse_x, World_mouse_y)
-    if lm.isDown(1) then
-        Tile.set_tile(gmx, gmy, ts[brush])
-    end
-    if lm.isDown(2) then
-        Tile.set_tile(gmx, gmy, ts[1])
-    end
+    if in_editor then
+        local ax, ay = btoint[lk.isDown("d")]-btoint[lk.isDown("a")], btoint[lk.isDown("s")]-btoint[lk.isDown("w")]
+        Camera.x, Camera.y = Camera.x+ax, Camera.y+ay
 
-    Player.update()
+        local ts = Tile.get_tileset(1)
+        local gmx, gmy = Tile.to_tile(World_mouse_x, World_mouse_y)
+        if lm.isDown(1) then
+            Tile.set_tile(gmx, gmy, ts[brush])
+        end
+        if lm.isDown(2) then
+            Tile.set_tile(gmx, gmy, ts[1])
+        end
+    else
+        Player.update()
 
-    Camera.x, Camera.y = focus.x, focus.y
+        Camera.x, Camera.y = focus.x, focus.y
+    end
 end
 
 function love.draw()
@@ -111,9 +124,11 @@ function love.draw()
             Player.draw()
         lg.pop()
 
-        local ts = Tile.get_tileset(1)
-        local t = ts[brush]
-        lg.draw(ts.image, t.quad, Mouse_x, Mouse_y, 0, 1, 1, ts.tile_size/2, ts.tile_size/2)
+        if in_editor then
+            local ts = Tile.get_tileset(1)
+            local t = ts[brush]
+            lg.draw(ts.image, t.quad, Mouse_x, Mouse_y, 0, 1, 1, ts.tile_size/2, ts.tile_size/2)
+        end
 
         lg.setCanvas()
     lg.pop()
@@ -127,6 +142,14 @@ function love.keypressed(key, _, is_repeat)
     if key == "f11" then
         lw.setFullscreen(not lw.getFullscreen())
     end
+    if key == "e" then
+        in_editor = not in_editor
+        if in_editor then
+            if level then Tile.load_string(level) end
+        else
+            level = Tile.save_string()
+        end
+    end
 end
 
 function love.wheelmoved(_, y)
@@ -134,6 +157,10 @@ function love.wheelmoved(_, y)
     brush = brush + y
     if brush < 2 then brush = #ts end
     if brush > #ts then brush = 2 end
+end
+
+function love.quit()
+    lf.write("level", level)
 end
 
 function love.run()
