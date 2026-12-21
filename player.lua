@@ -28,15 +28,22 @@ local characters = {
                 run_speed = 0.8,
                 can_control_in_air = false,
 
-                jump_type = "variable",
+                jump_type = "gravity",
                 jump_force = 0.8,
                 jump_boost = 0.4,
-
                 jump_gravity = 0.01,
-                fall_gravity = 0.02,
+
+                gravity = 0.02,
                 max_fall_speed = 2,
 
-                stop_on_wall = false
+                stop_on_wall = true,
+                wall_bounce = 1,
+                wall_bounceup_static = 1,
+                wall_bounce_recharge_jump = true,
+
+                wall_bounce_nojump_modifier = true,
+                wall_bounce_nojump = 0,
+                wall_bounceup_nojump_static = 0
             }
         }
     }
@@ -66,6 +73,7 @@ function Player.new(x, y, input_i, char_i)
     ---@field airtime number
     ---@field wall number
     ---@field falling boolean
+    ---@field jump_timer number
     ---@field buffered_jump boolean
     local self = {
         character = char_i,
@@ -80,6 +88,7 @@ function Player.new(x, y, input_i, char_i)
         airtime = math.huge,
         wall = 0,
         falling = false,
+        jump_timer = -1,
         buffered_jump = false
     }
 
@@ -154,6 +163,8 @@ local function get_solid_tile_fix_y(self, dir)
 end
 ---@param self player
 local function physics_tick(self)
+    local inp = input_maps[self.input_map]
+
     local char = characters[self.character]
     local stats = char.powerup_stats[self.powerup_state]
 
@@ -165,7 +176,22 @@ local function physics_tick(self)
     if fix then
         self.x = self.x + fix
         self.wall = -math.sign(self.vx)
-        if stats.stop_on_wall then self.vx = 0 end
+        if stats.stop_on_wall then
+            local nojump = stats.wall_bounce_nojump_modifier and (not lk.isDown(inp.jump))
+
+            local bounce = nojump and stats.wall_bounce_nojump or stats.wall_bounce
+            local bounceup_static = nojump and stats.wall_bounceup_nojump_static or stats.wall_bounceup_static
+            local bounceup = nojump and stats.wall_bounceup_nojump or stats.wall_bounceup
+
+            self.vx = bounce and -self.vx * bounce or 0
+            self.vy = bounceup_static and -bounceup_static or bounceup and self.vy - bounceup or self.vy
+            if stats.wall_bounce_recharge_jump and (not nojump) then
+                self.jump_timer = stats.jump_time or -1
+                self.airtime = math.huge
+                self.falling = false
+                self.buffered_jump = false
+            end
+        end
     end
 
     self.airtime = self.airtime + 1
@@ -191,17 +217,25 @@ local function update_player(self)
 
     if stats.can_control_in_air or (self.airtime < stats.coyotetime) then
         local speed = lk.isDown(inp.run) and stats.run_speed or stats.move_speed
-        self.vx = ax*speed
+        if stats.move_type == "static" then self.vx = ax*speed end
     end
 
-    if (self.vy > 0) or (not lk.isDown(inp.jump)) then self.falling = true end
-    if self.falling then self.vy = self.vy + stats.fall_gravity else self.vy = self.vy + stats.jump_gravity end
+    if stats.jump_type == "gravity" then
+        if (self.vy > 0) or (not lk.isDown(inp.jump)) then self.falling = true end
+    elseif stats.jump_type == "timer" then
+        if not lk.isDown(inp.jump) then self.jump_timer = 0 end
+        self.jump_timer = self.jump_timer - 1
+        if self.jump_timer < 0 then self.falling = true end
+    end
+
+    if self.falling then self.vy = self.vy + stats.gravity elseif stats.jump_type == "gravity" then self.vy = self.vy + stats.jump_gravity end
     if self.vy > stats.max_fall_speed then self.vy = stats.max_fall_speed end
 
     if not lk.isDown(inp.jump) then self.buffered_jump = true end
     if lk.isDown(inp.jump) and self.buffered_jump and (self.airtime < stats.coyotetime) then
         self.vy = -stats.jump_force
         self.vx = self.vx + ax*stats.jump_boost
+        self.jump_timer = stats.jump_time or -1
         self.airtime = math.huge
         self.falling = false
         self.buffered_jump = false
