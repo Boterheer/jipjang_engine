@@ -113,12 +113,15 @@ function love.update()
     end
 end
 
+local bg = lg.newImage("assets/backgrounds/jipjang_engine/background.png")
 function love.draw()
     lg.push()
         lg.setCanvas(c)
         lg.clear()
         lg.translate(480, 270)
         lg.scale(2)
+
+        lg.draw(bg, -480, -270)
 
         lg.push()
             lg.translate(-math.floor(Camera.x), -math.floor(Camera.y))
