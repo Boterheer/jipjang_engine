@@ -289,7 +289,7 @@ function Tile.to_tile(x, y)
 end
 
 function Tile.draw()
-    local screen_width, screen_height = 480+16, 270+16
+    local screen_width, screen_height = 480+32, 270+32
 
     local tl_x, tl_y = Tile.to_tile(Camera.x-screen_width/2, Camera.y-screen_height/2)
 
