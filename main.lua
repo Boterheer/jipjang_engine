@@ -32,7 +32,9 @@ Camera = {
 }
 
 require("tilemap")
+require("physics")
 require("player")
+require("entity")
 
 ---@type player
 local focus
@@ -93,6 +95,7 @@ function love.update()
         local ax, ay = btoint[lk.isDown("d")]-btoint[lk.isDown("a")], btoint[lk.isDown("s")]-btoint[lk.isDown("w")]
         local speed = lk.isDown("lshift") and 3 or 1
         Camera.x, Camera.y = Camera.x+ax*speed, Camera.y+ay*speed
+        focus.x, focus.y = Camera.x, Camera.y
 
         local ts = Tile.get_tileset(1)
         local gmx, gmy = Tile.to_tile(World_mouse_x, World_mouse_y)
@@ -107,6 +110,7 @@ function love.update()
             brush = t > 1 and t or brush
         end
     else
+        Entity.update()
         Player.update()
 
         Camera.x, Camera.y = focus.x, focus.y
@@ -129,6 +133,7 @@ function love.draw()
             lg.scale(Camera.zoom)
 
             Tile.draw()
+            Entity.draw()
             Player.draw()
         lg.pop()
 
@@ -154,9 +159,13 @@ function love.keypressed(key, _, is_repeat)
         in_editor = not in_editor
         if in_editor then
             if level then Tile.load_string(level) end
+            Entity.clear()
         else
             level = Tile.save_string()
         end
+    end
+    if key == "f" then
+        Entity.summon(1, focus.x, focus.y, 0, 1, 1)
     end
 end
 

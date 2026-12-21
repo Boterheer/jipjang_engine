@@ -307,6 +307,16 @@ function Tile.draw()
     end
 end
 
+---@return number, number
+function Tile.get_size()
+    return width, height
+end
+
+---@return number, number
+function Tile.get_size_world()
+    return width*16, height*16
+end
+
 ---@return string
 function Tile.save_string()
     local str = ""
