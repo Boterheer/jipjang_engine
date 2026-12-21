@@ -253,6 +253,10 @@ function Tile.get_tileset(i)
     return tilesets[i]
 end
 local function get_index_at(x, y)
+    if x < 0 then return -1 end
+    if x > width-1 then return -1 end
+    if y < 0 then return -1 end
+    if y > height-1 then return -1 end
     return 1+x%width+y*width
 end
 ---@param x number
@@ -285,13 +289,20 @@ function Tile.to_tile(x, y)
 end
 
 function Tile.draw()
-    for y = 1, height do
-        for x = 1, width do
-            local real_x, real_y = x-1, y-1
-            local t = tiles[get_index_at(real_x, real_y)]
-            local ts = t.set
-            local q_size = ts.tile_size
-            lg.draw(ts.image, t.quad, real_x*16, real_y*16, 0, 16/q_size, 16/q_size, q_size/2, q_size/2)
+    local screen_width, screen_height = 480+16, 270+16
+
+    local tl_x, tl_y = Tile.to_tile(Camera.x-screen_width/2, Camera.y-screen_height/2)
+
+    local t_screen_width, t_screen_height = math.ceil(screen_width/16), math.ceil(screen_height/16)
+    for y = 1, t_screen_height do
+        for x = 1, t_screen_width do
+            local t_real_x, t_real_y = x+tl_x-1, y+tl_y-1
+            local t = tiles[get_index_at(t_real_x, t_real_y)]
+            if t then
+                local ts = t.set
+                local q_size = ts.tile_size
+                lg.draw(ts.image, t.quad, t_real_x*16, t_real_y*16, 0, 16/q_size, 16/q_size, q_size/2, q_size/2)
+            end
         end
     end
 end
@@ -311,6 +322,7 @@ end
 function Tile.load_string(str)
     local lua_code = "return{"..str.."}"
     local func = load(lua_code)
+    ---@diagnostic disable-next-line: need-check-nil
     local t = func()
     tiles = {}
     for i = 1, #t, 2 do

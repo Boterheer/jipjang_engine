@@ -91,7 +91,8 @@ function love.update()
 
     if in_editor then
         local ax, ay = btoint[lk.isDown("d")]-btoint[lk.isDown("a")], btoint[lk.isDown("s")]-btoint[lk.isDown("w")]
-        Camera.x, Camera.y = Camera.x+ax, Camera.y+ay
+        local speed = lk.isDown("lshift") and 3 or 1
+        Camera.x, Camera.y = Camera.x+ax*speed, Camera.y+ay*speed
 
         local ts = Tile.get_tileset(1)
         local gmx, gmy = Tile.to_tile(World_mouse_x, World_mouse_y)
@@ -100,6 +101,10 @@ function love.update()
         end
         if lm.isDown(2) then
             Tile.set_tile(gmx, gmy, ts[1])
+        end
+        if lm.isDown(3) then
+            local t = Tile.get_tile(gmx, gmy).index
+            brush = t > 1 and t or brush
         end
     else
         Player.update()
