@@ -6,8 +6,32 @@ local tilesets = {}
 ---| "full"
 ---| "semi"
 
+---@alias tile_shape
+---| "block"
+---| "slope_l"
+---| "slope_r"
+---| "gentleslope_bottom_l"
+---| "gentleslope_bottom_r"
+---| "gentleslope_top_l"
+---| "gentleslope_top_r"
+---| "ud_slope_l"
+---| "ud_slope_r"
+---| "ud_gentleslope_bottom_l"
+---| "ud_gentleslope_bottom_r"
+---| "ud_gentleslope_top_l"
+---| "ud_gentleslope_top_r"
+---| "slab"
+---| "slab_top"
+---| "vslab_l"
+---| "vslab_r"
+---| "stairs_l"
+---| "stairs_r"
+---| "ud_stairs_l"
+---| "ud_stairs_r"
+
 ---@class special_tile_data
 ---@field include string[]
+---@field shape tile_shape?
 ---@field solid tile_solid?
 ---@field friction number?
 
@@ -58,13 +82,14 @@ local function add_tileset(data)
                 ---@class tiletype
                 ---@field set tileset
                 ---@field quad userdata
-                ---@field quad_size number
+                ---@field shape tile_shape
                 ---@field solid tile_solid
                 ---@field friction number
                 local tile = {}
                 local case = tileset_cases[str] or {}
                 tile.set = self
                 tile.quad = q
+                tile.shape = case.shape or "block"
                 tile.solid = case.solid or "full"
                 tile.friction = case.friction or 1
                 self[#self+1] = tile
@@ -95,6 +120,90 @@ add_tileset({
         {
             include = {"0,0"},
             solid = "none"
+        },
+
+        {
+            include = {"0,2"},
+            shape = "slope_r"
+        },
+        {
+            include = {"1,2"},
+            shape = "slope_l"
+        },
+        {
+            include = {"0,3"},
+            shape = "ud_slope_r"
+        },
+        {
+            include = {"1,3"},
+            shape = "ud_slope_l"
+        },
+
+        {
+            include = {"0,4"},
+            shape = "gentleslope_bottom_r"
+        },
+        {
+            include = {"1,4"},
+            shape = "gentleslope_top_r"
+        },
+        {
+            include = {"2,4"},
+            shape = "gentleslope_top_l"
+        },
+        {
+            include = {"3,4"},
+            shape = "gentleslope_bottom_l"
+        },
+        {
+            include = {"0,5"},
+            shape = "ud_gentleslope_bottom_r"
+        },
+        {
+            include = {"1,5"},
+            shape = "ud_gentleslope_top_r"
+        },
+        {
+            include = {"2,5"},
+            shape = "ud_gentleslope_top_l"
+        },
+        {
+            include = {"3,5"},
+            shape = "ud_gentleslope_bottom_l"
+        },
+
+        {
+            include = {"4,1"},
+            shape = "slab"
+        },
+        {
+            include = {"5,1"},
+            shape = "slab_top"
+        },
+        {
+            include = {"6,1", "6,2"},
+            shape = "vslab_r"
+        },
+        {
+            include = {"7,1", "7,2"},
+            shape = "vslab_l"
+        },
+
+        {
+            include = {"4,2"},
+            shape = "stairs_r"
+        },
+        {
+            include = {"5,2"},
+            shape = "stairs_l"
+        },
+        {
+            include = {"4,3"},
+            shape = "ud_stairs_r"
+        },
+        {
+            include = {"5,3"},
+            shape = "ud_stairs_l"
         }
     }
 })

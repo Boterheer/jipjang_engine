@@ -106,9 +106,129 @@ local lk = love.keyboard
 local btoint = {[true]=1,[false]=0}
 local col_fix_margin = 0.000001
 
+local tile_to_shape = {
+    block = function(t_type, x, y)
+        return {
+            {x = x, y = y, width = 16, height = 16, solid = t_type.solid}
+        }
+    end,
+    slab = function(t_type, x, y)
+        return {
+            {x = x, y = y+4, width = 16, height = 8, solid = t_type.solid}
+        }
+    end,
+    slab_top = function(t_type, x, y)
+        return {
+            {x = x, y = y-4, width = 16, height = 8, solid = t_type.solid}
+        }
+    end,
+    vslab_l = function(t_type, x, y)
+        return {
+            {x = x-4, y = y, width = 8, height = 16, solid = t_type.solid}
+        }
+    end,
+    vslab_r = function(t_type, x, y)
+        return {
+            {x = x+4, y = y, width = 8, height = 16, solid = t_type.solid}
+        }
+    end,
+
+    stairs_l = function(t_type, x, y)
+        return {
+            {x = x+4, y = y+4, width = 8, height = 8, solid = t_type.solid},
+            {x = x-4, y = y, width = 8, height = 16, solid = t_type.solid},
+        }
+    end,
+    stairs_r = function(t_type, x, y)
+        return {
+            {x = x-4, y = y+4, width = 8, height = 8, solid = t_type.solid},
+            {x = x+4, y = y, width = 8, height = 16, solid = t_type.solid},
+        }
+    end,
+    ud_stairs_l = function(t_type, x, y)
+        return {
+            {x = x+4, y = y-4, width = 8, height = 8, solid = t_type.solid},
+            {x = x-4, y = y, width = 8, height = 16, solid = t_type.solid},
+        }
+    end,
+    ud_stairs_r = function(t_type, x, y)
+        return {
+            {x = x-4, y = y-4, width = 8, height = 8, solid = t_type.solid},
+            {x = x+4, y = y, width = 8, height = 16, solid = t_type.solid},
+        }
+    end,
+
+    slope_l = function(t_type, x, y)
+        return {
+            {x = x, y = y, width = 16, height = 16, solid = t_type.solid, slope="l"}
+        }
+    end,
+    slope_r = function(t_type, x, y)
+        return {
+            {x = x, y = y, width = 16, height = 16, solid = t_type.solid, slope="r"}
+        }
+    end,
+    ud_slope_l = function(t_type, x, y)
+        return {
+            {x = x, y = y, width = 16, height = 16, solid = t_type.solid, slope="ud_l"}
+        }
+    end,
+    ud_slope_r = function(t_type, x, y)
+        return {
+            {x = x, y = y, width = 16, height = 16, solid = t_type.solid, slope="ud_r"}
+        }
+    end,
+
+    gentleslope_bottom_l = function(t_type, x, y)
+        return {
+            {x = x, y = y+4, width = 16, height = 8, solid = t_type.solid, slope="l"}
+        }
+    end,
+    gentleslope_top_l = function(t_type, x, y)
+        return {
+            {x = x, y = y-4, width = 16, height = 8, solid = t_type.solid, slope="l"},
+            {x = x, y = y+4, width = 16, height = 8, solid = t_type.solid}
+        }
+    end,
+    gentleslope_bottom_r = function(t_type, x, y)
+        return {
+            {x = x, y = y+4, width = 16, height = 8, solid = t_type.solid, slope="r"}
+        }
+    end,
+    gentleslope_top_r = function(t_type, x, y)
+        return {
+            {x = x, y = y-4, width = 16, height = 8, solid = t_type.solid, slope="r"},
+            {x = x, y = y+4, width = 16, height = 8, solid = t_type.solid}
+        }
+    end,
+
+    ud_gentleslope_bottom_l = function(t_type, x, y)
+        return {
+            {x = x, y = y-4, width = 16, height = 8, solid = t_type.solid, slope="ud_l"}
+        }
+    end,
+    ud_gentleslope_top_l = function(t_type, x, y)
+        return {
+            {x = x, y = y+4, width = 16, height = 8, solid = t_type.solid, slope="ud_l"},
+            {x = x, y = y-4, width = 16, height = 8, solid = t_type.solid}
+        }
+    end,
+    ud_gentleslope_bottom_r = function(t_type, x, y)
+        return {
+            {x = x, y = y-4, width = 16, height = 8, solid = t_type.solid, slope="ud_r"}
+        }
+    end,
+    ud_gentleslope_top_r = function(t_type, x, y)
+        return {
+            {x = x, y = y+4, width = 16, height = 8, solid = t_type.solid, slope="ud_r"},
+            {x = x, y = y-4, width = 16, height = 8, solid = t_type.solid}
+        }
+    end
+}
+
 ---@param self player
----@return tiletype[]
-local function get_overlapping_tiles(self)
+---@return {x:number,y:number,width:number,height:number,slope:("l"|"r"|"ud_l"|"ud_r")?,solid:tile_solid}[]
+local function get_overlapping_shapes(self)
     local hw, hh = self.width/2, self.height/2
     local tl_x, tl_y = self.x-hw, self.y-hh
     local br_x, br_y = self.x+hw, self.y+hh
@@ -119,7 +239,12 @@ local function get_overlapping_tiles(self)
     local result = {}
     for y = t_tl_y, t_br_y do
         for x = t_tl_x, t_br_x do
-            result[#result+1] = Tile.get_tile(x, y)
+            local t = Tile.get_tile(x, y)
+            local t_x, t_y = Tile.to_world(x, y)
+            local shapes = tile_to_shape[t.shape](t, t_x, t_y)
+            for i = 1, #shapes do
+                result[#result+1] = shapes[i]
+            end
         end
     end
 
@@ -131,16 +256,23 @@ end
 local function get_solid_tile_fix_x(self, dir)
     if dir == 0 then return false end
 
-    local hw = self.width/2
+    local hw, hh = self.width/2, self.height/2
+    local tl_x, tl_y = self.x-hw, self.y-hh
+    local br_x, br_y = self.x+hw, self.y+hh
 
-    local overlap = get_overlapping_tiles(self)
+    local overlap = get_overlapping_shapes(self)
     for i = 1, #overlap do
-        local t = overlap[i]
-        if t.solid == "full" then
-            local bound = self.x+hw*dir
-            local mod16 = (bound+8)%16
-            if dir < 0 then return 16-mod16+col_fix_margin end
-            return -mod16-col_fix_margin
+        local rect = overlap[i]
+
+        local r_hw, r_hh = rect.width/2, rect.height/2
+        local r_tl_x, r_tl_y = rect.x-r_hw, rect.y-r_hh
+        local r_br_x, r_br_y = rect.x+r_hw, rect.y+r_hh
+
+        if (rect.solid == "full") and (rect.slope == nil) then
+            if (tl_x < r_br_x) and (br_x > r_tl_x) and (tl_y < r_br_y) and (br_y > r_tl_y) then
+                if dir < 0 then return r_br_x-tl_x+col_fix_margin end
+                return r_tl_x-br_x-col_fix_margin
+            end
         end
     end
 
@@ -152,16 +284,39 @@ end
 local function get_solid_tile_fix_y(self, dir)
     if dir == 0 then return false end
 
-    local hh = self.height/2
+    local hw, hh = self.width/2, self.height/2
+    local tl_x, tl_y = self.x-hw, self.y-hh
+    local br_x, br_y = self.x+hw, self.y+hh
 
-    local overlap = get_overlapping_tiles(self)
+    local overlap = get_overlapping_shapes(self)
     for i = 1, #overlap do
-        local t = overlap[i]
-        if t.solid == "full" then
-            local bound = self.y+hh*dir
-            local mod16 = (bound+8)%16
-            if dir < 0 then return 16-mod16+col_fix_margin end
-            return -mod16-col_fix_margin
+        local rect = overlap[i]
+
+        local r_hw, r_hh = rect.width/2, rect.height/2
+        local r_tl_x, r_tl_y = rect.x-r_hw, rect.y-r_hh
+        local r_br_x, r_br_y = rect.x+r_hw, rect.y+r_hh
+
+        if rect.solid == "full" then
+            if (tl_x < r_br_x) and (br_x > r_tl_x) and (tl_y < r_br_y) and (br_y > r_tl_y) then
+                if rect.slope then
+                    local y_l, y_r
+                    if rect.slope == "r" then
+                        y_l = r_br_y - (tl_x-r_tl_x)*(rect.height/rect.width)
+                        y_r = r_br_y - (br_x-r_tl_x)*(rect.height/rect.width)
+                    elseif rect.slope == "l" then
+                        y_l = r_br_y + (tl_x-r_br_x)*(rect.height/rect.width)
+                        y_r = r_br_y + (br_x-r_br_x)*(rect.height/rect.width)
+                    end
+                    local y = math.max(math.min(y_l, y_r), r_tl_y)
+
+                    if br_y > y then
+                        return y-br_y-col_fix_margin
+                    end
+                else
+                    if dir < 0 then return r_br_y-tl_y+col_fix_margin end
+                    return r_tl_y-br_y-col_fix_margin
+                end
+            end
         end
     end
 
