@@ -3,6 +3,13 @@ local lg = love.graphics
 lg.setDefaultFilter("nearest", "nearest")
 lg.setLineStyle("rough")
 
+---Returns the sign of `x`
+---@param x number
+---@return integer
+function math.sign(x)
+    return x > 0 and 1 or x < 0 and -1 or 0
+end
+
 ---@type integer
 Tick_rate = 240
 ---@type number
