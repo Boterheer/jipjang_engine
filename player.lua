@@ -18,6 +18,26 @@ local characters = {
                     idle = { speed = 0.0, origin_x = 8, origin_y = 8, lg.newQuad(0, 0, 16, 16, 18, 18) }
                 }
             }
+        },
+        powerup_stats = {
+            small = {
+                coyotetime = 24,
+
+                move_type = "static",
+                move_speed = 0.3,
+                run_speed = 0.8,
+                can_control_in_air = false,
+
+                jump_type = "variable",
+                jump_force = 0.8,
+                jump_boost = 0.4,
+
+                jump_gravity = 0.01,
+                fall_gravity = 0.02,
+                max_fall_speed = 2,
+
+                stop_on_wall = false
+            }
         }
     }
 }
@@ -134,6 +154,9 @@ local function get_solid_tile_fix_y(self, dir)
 end
 ---@param self player
 local function physics_tick(self)
+    local char = characters[self.character]
+    local stats = char.powerup_stats[self.powerup_state]
+
     local fix
 
     self.wall = 0
@@ -142,7 +165,7 @@ local function physics_tick(self)
     if fix then
         self.x = self.x + fix
         self.wall = -math.sign(self.vx)
-        self.vx = 0
+        if stats.stop_on_wall then self.vx = 0 end
     end
 
     self.airtime = self.airtime + 1
@@ -163,14 +186,22 @@ local function update_player(self)
     local ax = btoint[lk.isDown(inp.right)]-btoint[lk.isDown(inp.left)]
     local ay = btoint[lk.isDown(inp.down)]-btoint[lk.isDown(inp.up)]
 
-    self.vx = ax*0.6
-    self.vy = self.vy + 0.02
+    local char = characters[self.character]
+    local stats = char.powerup_stats[self.powerup_state]
+
+    if stats.can_control_in_air or (self.airtime < stats.coyotetime) then
+        local speed = lk.isDown(inp.run) and stats.run_speed or stats.move_speed
+        self.vx = ax*speed
+    end
+
     if (self.vy > 0) or (not lk.isDown(inp.jump)) then self.falling = true end
-    if self.falling then self.vy = self.vy + 0.01 end
+    if self.falling then self.vy = self.vy + stats.fall_gravity else self.vy = self.vy + stats.jump_gravity end
+    if self.vy > stats.max_fall_speed then self.vy = stats.max_fall_speed end
 
     if not lk.isDown(inp.jump) then self.buffered_jump = true end
-    if lk.isDown(inp.jump) and self.buffered_jump and (self.airtime < 24) then
-        self.vy = -1.2
+    if lk.isDown(inp.jump) and self.buffered_jump and (self.airtime < stats.coyotetime) then
+        self.vy = -stats.jump_force
+        self.vx = self.vx + ax*stats.jump_boost
         self.airtime = math.huge
         self.falling = false
         self.buffered_jump = false
