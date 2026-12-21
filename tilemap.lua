@@ -81,6 +81,7 @@ local function add_tileset(data)
             if not excluded[str] then
                 local q = lg.newQuad((x-1)*tile_step, (y-1)*tile_step, data.tile_size, data.tile_size, img_w, img_h)
                 ---@class tiletype
+                ---@field layer number
                 ---@field set tileset
                 ---@field index number
                 ---@field quad userdata
@@ -89,6 +90,7 @@ local function add_tileset(data)
                 ---@field friction number
                 local tile = {}
                 local case = tileset_cases[str] or {}
+                tile.layer = case.layer or 2
                 tile.set = self
                 tile.index = #self+1
                 tile.quad = q
@@ -116,7 +118,7 @@ add_tileset({
     tile_gap = 2,
     exclude_tiles = {
         "3,0", "4,0", "5,0", "6,0", "7,0",
-        "2,3", "3,3", "6,3", "7,3",
+        "2,3", "3,3", "7,3",
         "4,4", "5,4", "6,4", "7,4",
         "4,5", "5,5", "6,5", "7,5"
     },
@@ -124,6 +126,11 @@ add_tileset({
         {
             include = {"0,0"},
             solid = "none"
+        },
+
+        {
+            include = {"6,3"},
+            layer = 1
         },
 
         {
@@ -229,11 +236,23 @@ Tile = {}
 local tiles = {}
 local width, height
 
+Tile.layers = {
+    water = 0,
+    background = 1,
+    middleground = 2,
+    foreground = 3,
+    tracks = 4,
+    entities = 5
+}
+
 ---@param w number
 ---@param h number
 function Tile.clear(w, h)
     tiles = {}
     width, height = w, h
+    for _ = 1, width*height*2 do
+        tiles[#tiles+1] = tilesets[1][1]
+    end
     for _ = 1, width do
         tiles[#tiles+1] = tilesets[1][2]
     end
@@ -247,34 +266,39 @@ function Tile.clear(w, h)
     for _ = 1, width do
         tiles[#tiles+1] = tilesets[1][2]
     end
+    for _ = 1, width*height*3 do
+        tiles[#tiles+1] = tilesets[1][1]
+    end
 end
 ---@param i number
 ---@return tileset
 function Tile.get_tileset(i)
     return tilesets[i]
 end
-local function get_index_at(x, y)
+local function get_index_at(x, y, l)
     if x < 0 then return -1 end
     if x > width-1 then return -1 end
     if y < 0 then return -1 end
     if y > height-1 then return -1 end
-    return 1+x%width+y*width
+    return 1+x%width+y*width + l*width*height
 end
 ---@param x number
 ---@param y number
+---@param l number
 ---@param type tiletype
-function Tile.set_tile(x, y, type)
+function Tile.set_tile(x, y, l, type)
     if x < 0 then return end
     if x > width-1 then return end
     if y < 0 then return end
     if y > height-1 then return end
-    tiles[get_index_at(x, y)] = type
+    tiles[get_index_at(x, y, l)] = type
 end
 ---@param x number
 ---@param y number
+---@param l number
 ---@return tiletype
-function Tile.get_tile(x, y)
-    return tiles[get_index_at(x, y)] or tilesets[1][1]
+function Tile.get_tile(x, y, l)
+    return tiles[get_index_at(x, y, l)] or tilesets[1][1]
 end
 ---@param x number
 ---@param y number
@@ -295,14 +319,16 @@ function Tile.draw()
     local tl_x, tl_y = Tile.to_tile(Camera.x-screen_width/2, Camera.y-screen_height/2)
 
     local t_screen_width, t_screen_height = math.ceil(screen_width/16), math.ceil(screen_height/16)
-    for y = 1, t_screen_height do
-        for x = 1, t_screen_width do
-            local t_real_x, t_real_y = x+tl_x-1, y+tl_y-1
-            local t = tiles[get_index_at(t_real_x, t_real_y)]
-            if t then
-                local ts = t.set
-                local q_size = ts.tile_size
-                lg.draw(ts.image, t.quad, t_real_x*16, t_real_y*16, 0, 16/q_size, 16/q_size, q_size/2, q_size/2)
+    for l = 1, 6 do
+        for y = 1, t_screen_height do
+            for x = 1, t_screen_width do
+                local t_real_x, t_real_y = x+tl_x-1, y+tl_y-1
+                local t = tiles[get_index_at(t_real_x, t_real_y, l)]
+                if t then
+                    local ts = t.set
+                    local q_size = ts.tile_size
+                    lg.draw(ts.image, t.quad, t_real_x*16, t_real_y*16, 0, 16/q_size, 16/q_size, q_size/2, q_size/2)
+                end
             end
         end
     end

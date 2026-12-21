@@ -139,7 +139,7 @@ local function get_overlapping_shapes(self)
     local result = {}
     for y = t_tl_y, t_br_y do
         for x = t_tl_x, t_br_x do
-            local t = Tile.get_tile(x, y)
+            local t = Tile.get_tile(x, y, 2)
             local t_x, t_y = Tile.to_world(x, y)
             local shapes = tile_to_shape[t.shape](t, t_x, t_y)
             for i = 1, #shapes do

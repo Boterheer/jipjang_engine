@@ -91,6 +91,8 @@ local in_editor = true
 
 ---@type number
 local brush = 2
+---@type number
+local layer = 3
 function love.update()
     update_mouse_pos()
 
@@ -103,14 +105,24 @@ function love.update()
         local ts = Tile.get_tileset(1)
         local gmx, gmy = Tile.to_tile(World_mouse_x, World_mouse_y)
         if lm.isDown(1) then
-            Tile.set_tile(gmx, gmy, ts[brush])
+            Tile.set_tile(gmx, gmy, layer, ts[brush])
         end
         if lm.isDown(2) then
-            Tile.set_tile(gmx, gmy, ts[1])
+            for _ = 1, 6 do
+                Tile.set_tile(gmx, gmy, layer, ts[1])
+            end
         end
         if lm.isDown(3) then
-            local t = Tile.get_tile(gmx, gmy).index
-            brush = t > 1 and t or brush
+            local try_pick = Tile.get_tile(gmx, gmy, layer).index
+            if try_pick == 1 then
+                for l = 6, 1, -1 do
+                    local t = Tile.get_tile(gmx, gmy, l).index
+                    if t ~= 1 then brush = t break end
+                end
+            else
+                brush = try_pick
+            end
+            layer = ts[brush].layer
         end
     else
         Entity.update()
@@ -177,6 +189,7 @@ function love.wheelmoved(_, y)
     brush = brush + y
     if brush < 2 then brush = #ts end
     if brush > #ts then brush = 2 end
+    layer = ts[brush].layer
 end
 
 function love.quit()
