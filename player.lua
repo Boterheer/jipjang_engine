@@ -358,6 +358,29 @@ local function get_solid_tile_fix_y(self, dir)
 
     return min and min*dir, min_rect
 end
+local function fix_collision_x(self, stats, inp, fix, r)
+    self.x = self.x + fix
+    self.wall = -math.sign(self.vx)
+    if stats.stop_on_wall then
+        local bounce = stats.wall_bounce
+        local bounceup_static = stats.wall_bounceup_static
+        local bounceup = stats.wall_bounceup
+        if stats.wall_bounce_nojump_modifier and (not lk.isDown(inp.jump)) then
+            bounce = stats.wall_bounce_nojump
+            bounceup_static = stats.wall_bounceup_nojump_static
+            bounceup = stats.wall_bounceup_nojump
+        end
+
+        self.vx = bounce and -self.vx * bounce or 0
+        self.vy = bounceup_static and -bounceup_static or bounceup and self.vy - bounceup or self.vy
+        if stats.wall_bounce_recharge_jump then
+            self.jump_timer = stats.jump_time or -1
+            self.airtime = math.huge
+            self.falling = false
+            self.buffered_jump = false
+        end
+    end
+end
 ---@param self player
 local function physics_tick(self)
     local inp = input_maps[self.input_map]
@@ -375,31 +398,23 @@ local function physics_tick(self)
         local r_top, r_bottom = r.y-r.height/2, r.y+r.height/2
         local nudge_up, nudge_down = r_top-bottom, r_bottom-top
         if nudge_up > -stats.nudge_up then
+            local old_y = self.y
             self.y = self.y+nudge_up-col_fix_margin
-        elseif nudge_down < stats.nudge_down then
-            self.y = self.y+nudge_down+col_fix_margin
-        else
-            self.x = self.x + fix
-            self.wall = -math.sign(self.vx)
-            if stats.stop_on_wall then
-                local bounce = stats.wall_bounce
-                local bounceup_static = stats.wall_bounceup_static
-                local bounceup = stats.wall_bounceup
-                if stats.wall_bounce_nojump_modifier and (not lk.isDown(inp.jump)) then
-                    bounce = stats.wall_bounce_nojump
-                    bounceup_static = stats.wall_bounceup_nojump_static
-                    bounceup = stats.wall_bounceup_nojump
-                end
-
-                self.vx = bounce and -self.vx * bounce or 0
-                self.vy = bounceup_static and -bounceup_static or bounceup and self.vy - bounceup or self.vy
-                if stats.wall_bounce_recharge_jump then
-                    self.jump_timer = stats.jump_time or -1
-                    self.airtime = math.huge
-                    self.falling = false
-                    self.buffered_jump = false
-                end
+            local blocked = get_solid_tile_fix_x(self, math.sign(self.vx))
+            if blocked then
+                self.y = old_y
+                fix_collision_x(self, stats, inp, fix, r)
             end
+        elseif nudge_down < stats.nudge_down then
+            local old_y = self.y
+            self.y = self.y+nudge_down+col_fix_margin
+            local blocked = get_solid_tile_fix_x(self, math.sign(self.vx))
+            if blocked then
+                self.y = old_y
+                fix_collision_x(self, stats, inp, fix, r)
+            end
+        else
+            fix_collision_x(self, stats, inp, fix, r)
         end
     end
 
