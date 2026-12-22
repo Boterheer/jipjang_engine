@@ -41,6 +41,12 @@ function Entity.summon(t_i, x, y, r, sx, sy)
     entities[#entities+1] = self
 end
 
+---@param t_i number
+---@return table
+function Entity.get_type(t_i)
+    return ent_types[t_i]
+end
+
 ---@type physics_tick_data
 local ent_physics_callbacks = {
     nudge_up = 0,

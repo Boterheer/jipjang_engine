@@ -31,6 +31,8 @@ local tilesets = {}
 
 ---@class special_tile_data
 ---@field include string[]
+---@field override_image userdata?
+---@field override_quad userdata?
 ---@field shape tile_shape?
 ---@field solid tile_solid?
 ---@field friction number?
@@ -38,7 +40,6 @@ local tilesets = {}
 ---@class tileset_data
 ---@field name string
 ---@field image_path string
----@field layer number
 ---@field tile_size number
 ---@field tile_gap number
 ---@field exclude_tiles string[]
@@ -53,7 +54,6 @@ local function add_tileset(data)
     ---@field name string
     ---@field image userdata
     ---@field tile_size number
-    ---@field layer number
     ---@field index number
     local self = {}
 
@@ -81,6 +81,7 @@ local function add_tileset(data)
             if not excluded[str] then
                 local q = lg.newQuad((x-1)*tile_step, (y-1)*tile_step, data.tile_size, data.tile_size, img_w, img_h)
                 ---@class tiletype
+                ---@field override_image userdata?
                 ---@field layer number
                 ---@field set tileset
                 ---@field index number
@@ -105,7 +106,36 @@ local function add_tileset(data)
     self.name = data.name
     self.image = img
     self.tile_size = data.tile_size
-    self.layer = data.layer
+    self.index = #tilesets+1
+    tilesets[self.index] = self
+end
+
+---@class entity_tileset_data
+---@field name string
+---@field tiles number[]
+
+---@param data entity_tileset_data
+local function add_entity_tileset(data)
+    local self = {}
+
+    for i = 1, #data.tiles do
+        local t_i = data.tiles[i]
+        local ent_type = Entity.get_type(t_i)
+
+        local tile = {}
+        tile.layer = 5
+        tile.set = self
+        tile.index = #self+1
+        tile.override_image = ent_type.image
+        tile.quad = lg.newQuad(0, 0, 16, 16, 18, 18)
+        tile.shape = "block"
+        tile.solid = "none"
+        tile.friction = 1
+        self[tile.index] = tile
+    end
+
+    self.name = data.name
+    self.tile_size = 16
     self.index = #tilesets+1
     tilesets[self.index] = self
 end
@@ -113,7 +143,6 @@ end
 add_tileset({
     name = "Jipjang Engine Default",
     image_path = "assets/tilesets/jipjang_engine/tiles.png",
-    layer = 1,
     tile_size = 16,
     tile_gap = 2,
     exclude_tiles = {
@@ -221,12 +250,17 @@ add_tileset({
 add_tileset({
     name = "Jipjang Engine x32",
     image_path = "assets/tilesets/jipjang_engine/tilesx32.png",
-    layer = 1,
     tile_size = 32,
     tile_gap = 2,
     exclude_tiles = {},
     special_tiles = {
 
+    }
+})
+add_entity_tileset({
+    name = "Jipjang Engine Entities",
+    tiles = {
+        1
     }
 })
 
@@ -327,7 +361,7 @@ function Tile.draw()
                 if t then
                     local ts = t.set
                     local q_size = ts.tile_size
-                    lg.draw(ts.image, t.quad, t_real_x*16, t_real_y*16, 0, 16/q_size, 16/q_size, q_size/2, q_size/2)
+                    lg.draw(t.override_image or ts.image, t.quad, t_real_x*16, t_real_y*16, 0, 16/q_size, 16/q_size, q_size/2, q_size/2)
                 end
             end
         end
