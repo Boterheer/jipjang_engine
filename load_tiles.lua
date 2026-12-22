@@ -5,6 +5,7 @@ return function(t)
         jipjang_engine = lg.newImage("assets/tilesets/jipjang_engine/tiles.png"),
         jipjang_engine_32 = lg.newImage("assets/tilesets/jipjang_engine/tilesx32.png")
     }
+
     t { -- AIR
         image = images.jipjang_engine,
         quad_x = 18*0, quad_y = 18*0,
@@ -26,11 +27,6 @@ return function(t)
     }
 
     --#region GRASS BLOCKS
-    t { -- BACKDROP
-        image = images.jipjang_engine,
-        quad_x = 18*6, quad_y = 18*3,
-        layer = 1
-    }
     --#region TOP
     t {
         image = images.jipjang_engine,
@@ -57,6 +53,33 @@ return function(t)
         image = images.jipjang_engine,
         quad_x = 18*3, quad_y = 18*2
     }
+    --#region BACKDROPS
+    t {
+        image = images.jipjang_engine,
+        quad_x = 18*6, quad_y = 18*3,
+        layer = 1
+    }
+    t {
+        image = images.jipjang_engine,
+        quad_x = 18*4, quad_y = 18*5,
+        layer = 1
+    }
+    t {
+        image = images.jipjang_engine,
+        quad_x = 18*5, quad_y = 18*5,
+        layer = 1
+    }
+    t {
+        image = images.jipjang_engine,
+        quad_x = 18*6, quad_y = 18*5,
+        layer = 1
+    }
+    t {
+        image = images.jipjang_engine,
+        quad_x = 18*7, quad_y = 18*5,
+        layer = 1
+    }
+    --#endregion
     --#region SLABS
     t {
         image = images.jipjang_engine,
@@ -185,5 +208,12 @@ return function(t)
         shape = "ud_gentleslope_top_l"
     }
     --#endregion
+    --#endregion
+    --#region ENTITIES
+    t {
+        image = lg.newImage("assets/characters/jipjang_engine/player/small.png"),
+        quad_x = 0, quad_y = 0,
+        layer = 5
+    }
     --#endregion
 end
