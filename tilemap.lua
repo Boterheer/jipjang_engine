@@ -36,6 +36,7 @@ local tiletypes = {}
 ---@field quad_x number
 ---@field quad_y number
 ---@field layer number?
+---@field loads_entity number?
 ---@field quad_width number?
 ---@field quad_height number?
 ---@field scale_x number?
@@ -51,6 +52,7 @@ local function push_tiletype(data)
     ---@field image userdata
     ---@field quad userdata
     ---@field layer number
+    ---@field loads_entity number?
     ---@field quad_width number
     ---@field quad_height number
     ---@field scale_x number
@@ -63,6 +65,7 @@ local function push_tiletype(data)
         image = data.image,
         quad = lg.newQuad(data.quad_x, data.quad_y, data.quad_width or 16, data.quad_height or 16, data.image),
         layer = data.layer or 2,
+        loads_entity = data.loads_entity,
         quad_width = data.quad_width or 16,
         quad_height = data.quad_height or 16,
         scale_x = data.scale_x or 1,
@@ -134,6 +137,13 @@ end
 ---@param x number
 ---@param y number
 ---@param l number
+---@return number
+function Tile.to_id(x, y, l)
+    return get_index_at(x, y, l)
+end
+---@param x number
+---@param y number
+---@param l number
 ---@param type number
 function Tile.set_tile(x, y, l, type)
     if x < 0 then return end
@@ -168,7 +178,8 @@ function Tile.draw()
     local tl_x, tl_y = Tile.to_tile(Camera.x-screen_width/2, Camera.y-screen_height/2)
 
     local t_screen_width, t_screen_height = math.ceil(screen_width/16), math.ceil(screen_height/16)
-    for l = 1, 6 do
+    local max_layer = Is_in_editor() and 5 or 4
+    for l = 0, max_layer do
         for y = 1, t_screen_height do
             for x = 1, t_screen_width do
                 local t_real_x, t_real_y = x+tl_x-1, y+tl_y-1

@@ -88,6 +88,9 @@ local lk = love.keyboard
 local btoint = {[true]=1,[false]=0}
 
 local in_editor = true
+function Is_in_editor()
+    return in_editor
+end
 
 ---@type number
 local brush = 2
@@ -127,7 +130,29 @@ function love.update()
         Entity.update()
         Player.update()
 
+        local o_cam_x = Camera.x
         Camera.x, Camera.y = focus.x, focus.y
+        local cam_move = Camera.x-o_cam_x
+        if cam_move ~= 0 then
+            local dir = math.sign(cam_move)
+            local spawn_dist = 240 + 16*4
+            local o_bound = Tile.to_tile(o_cam_x+spawn_dist*dir, 0)
+            local bound = Tile.to_tile(Camera.x+spawn_dist*dir, 0)
+            if o_bound ~= bound then
+                local _, h = Tile.get_size()
+                for y = 1, h do
+                    local t = Tile.get_tile(bound, y, 5)
+                    local t_type = Tile.get_tiletype(t)
+                    if t_type.loads_entity then
+                        local index = Tile.to_id(bound, y, 5)
+                        if not Entity.get_tile_occupied(index) then
+                            local world_x, world_y = Tile.to_world(bound, y)
+                            Entity.summon(t_type.loads_entity, world_x, world_y, 0, 1, 1, index)
+                        end
+                    end
+                end
+            end
+        end
     end
 end
 
@@ -176,9 +201,6 @@ function love.keypressed(key, _, is_repeat)
         else
             level = Tile.save_string()
         end
-    end
-    if key == "f" then
-        Entity.summon(1, focus.x, focus.y, 0, 1, 1)
     end
 end
 

@@ -9,14 +9,21 @@ local ent_types = {
 
         width = 14, height = 14,
 
-        vx = 0.6
+        vx = -0.6
     }
 }
 
+local tile_entities = {}
+
+function Entity.get_tile_occupied(id)
+    return tile_entities[id]
+end
+
 local entities = {}
-function Entity.summon(t_i, x, y, r, sx, sy)
+function Entity.summon(t_i, x, y, r, sx, sy, tile)
     local t = ent_types[t_i]
     ---@class entity: physics_obj
+    ---@field tile_index number?
     ---@field type table
     ---@field x number
     ---@field y number
@@ -27,6 +34,8 @@ function Entity.summon(t_i, x, y, r, sx, sy)
     ---@field vy number
     ---@field destroy boolean
     local self = {
+        tile_index = tile,
+
         type = t,
         x = x, y = y,
         rotation = r,
@@ -39,6 +48,9 @@ function Entity.summon(t_i, x, y, r, sx, sy)
         destroy = false
     }
     entities[#entities+1] = self
+    if tile then tile_entities[tile] = self end
+
+    return self
 end
 
 ---@param t_i number
@@ -85,7 +97,10 @@ function Entity.update()
     for i = #entities, 1, -1 do
         local self = entities[i]
         update_ent(self)
-        if self.destroy then table.remove(entities, i) end
+        if self.destroy then
+            table.remove(entities, i)
+            if self.tile_index then tile_entities[self.tile_index] = nil end
+        end
     end
 end
 
@@ -103,4 +118,5 @@ end
 
 function Entity.clear()
     entities = {}
+    tile_entities = {}
 end

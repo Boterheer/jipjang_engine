@@ -213,7 +213,7 @@ return function(t)
     t {
         image = lg.newImage("assets/characters/jipjang_engine/player/small.png"),
         quad_x = 0, quad_y = 0,
-        layer = 5
+        layer = 5, loads_entity = 1
     }
     --#endregion
 end
