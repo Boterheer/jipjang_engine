@@ -75,23 +75,7 @@ local function push_tiletype(data)
     tiletypes[self.index] = self
 end
 
-local images = {
-    jipjang_engine = lg.newImage("assets/tilesets/jipjang_engine/tiles.png"),
-    jipjang_engine_32 = lg.newImage("assets/tilesets/jipjang_engine/tilesx32.png")
-}
-push_tiletype({
-    image = images.jipjang_engine,
-    quad_x = 18*0, quad_y = 18*0,
-    solid = "none"
-})
-push_tiletype({
-    image = images.jipjang_engine,
-    quad_x = 18*1, quad_y = 18*0
-})
-push_tiletype({
-    image = images.jipjang_engine,
-    quad_x = 18*2, quad_y = 18*0
-})
+require("load_tiles")(push_tiletype)
 
 ---@type number[]
 local tiles = {}

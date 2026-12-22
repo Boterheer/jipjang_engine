@@ -153,7 +153,7 @@ function love.draw()
 
         if in_editor then
             local t = Tile.get_tiletype(brush)
-            lg.draw(t.image, t.quad, Mouse_x, Mouse_y, 0, 1, 1, t.quad_width/2, t.quad_height/2)
+            lg.draw(t.image, t.quad, Mouse_x, Mouse_y, 0, t.scale_x, t.scale_y, t.quad_width/2, t.quad_height/2)
         end
 
         lg.setCanvas()
