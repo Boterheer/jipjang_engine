@@ -139,15 +139,12 @@ function love.update()
             local o_bound = Tile.to_tile(o_cam_x+spawn_dist*dir, 0)
             local bound = Tile.to_tile(Camera.x+spawn_dist*dir, 0)
             if o_bound ~= bound then
-                local _, h = Tile.get_size()
-                for y = 1, h do
-                    local t = Tile.get_tile(bound, y, 5)
-                    local t_type = Tile.get_tiletype(t)
-                    if t_type.loads_entity then
-                        local index = Tile.to_id(bound, y, 5)
-                        if not Entity.get_tile_occupied(index) then
-                            local world_x, world_y = Tile.to_world(bound, y)
-                            Entity.summon(t_type.loads_entity, world_x, world_y, 0, 1, 1, index)
+                local row = Tile.get_entity_row(bound)
+                if row then
+                    for i = 1, #row do
+                        local data = row[i]
+                        if not Entity.get_tile_occupied(data.tile) then
+                            Entity.summon(data.ent, data.x, data.y, 0, 1, 1, data.tile)
                         end
                     end
                 end
@@ -200,6 +197,7 @@ function love.keypressed(key, _, is_repeat)
             Entity.clear()
         else
             level = Tile.save_string()
+            Tile.load_entity_rows()
         end
     end
 end

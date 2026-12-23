@@ -29,6 +29,8 @@
 local lg = love.graphics
 
 Tile = {}
+
+---@type tiletype[]
 local tiletypes = {}
 
 ---@class tiletype_data
@@ -191,6 +193,28 @@ function Tile.draw()
             end
         end
     end
+end
+
+local entities = {}
+function Tile.load_entity_rows()
+    for y = 1, height do
+        for x = 1, width do
+            local idx = get_index_at(x, y, 5)
+            local t = tiles[idx]
+            if t and t ~= 1 then
+                local row = entities[x] or {}
+                row[#row+1] = {ent = tiletypes[t].loads_entity, tile = idx, x = x*16, y = y*16}
+                entities[x] = row
+            end
+        end
+    end
+
+end
+
+---@param x number
+---@return {ent: number, tile: number, x: number, y: number}[]?
+function Tile.get_entity_row(x)
+    return entities[x]
 end
 
 ---@return number, number
