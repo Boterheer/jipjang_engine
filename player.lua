@@ -250,3 +250,8 @@ function Player.draw()
         draw_player(players[i])
     end
 end
+
+---@return player[]
+function Player.get_players()
+    return players
+end

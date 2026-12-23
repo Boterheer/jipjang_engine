@@ -43,11 +43,11 @@ local level
 ---@type player
 local focus
 function love.load()
-    Tile.clear(32, 32)
+    Tile.clear(128, 80)
     level = lf.read("level")
     if level then Tile.load_string(level) end
 
-    focus = Player.new(32, 32, 1, 1)
+    focus = Player.new(16*2, 16*74, 1, 1)
 end
 
 local c = lg.newCanvas(960, 540)
@@ -102,16 +102,16 @@ function love.update()
     if in_editor then
         local ax, ay = btoint[lk.isDown("d")]-btoint[lk.isDown("a")], btoint[lk.isDown("s")]-btoint[lk.isDown("w")]
         local speed = lk.isDown("lshift") and 3 or 1
-        Camera.x, Camera.y = Camera.x+ax*speed, Camera.y+ay*speed
-        focus.x, focus.y = Camera.x, Camera.y
+        focus.x, focus.y = focus.x+ax*speed, focus.y+ay*speed
+        Camera.x, Camera.y = focus.x, focus.y
 
         local gmx, gmy = Tile.to_tile(World_mouse_x, World_mouse_y)
         if lm.isDown(1) then
             Tile.set_tile(gmx, gmy, layer, brush)
         end
         if lm.isDown(2) then
-            for _ = 1, 6 do
-                Tile.set_tile(gmx, gmy, layer, 1)
+            for l = 0, 5 do
+                Tile.set_tile(gmx, gmy, l, 1)
             end
         end
         if lm.isDown(3) then
@@ -198,6 +198,18 @@ function love.keypressed(key, _, is_repeat)
         else
             level = Tile.save_string()
             Tile.load_entity_rows()
+            local cam_l, cam_r = Tile.to_tile(Camera.x-240-16*6, Camera.x+240+16*6)
+            for x = cam_l, cam_r do
+                local row = Tile.get_entity_row(x)
+                if row then
+                    for i = 1, #row do
+                        local data = row[i]
+                        if not Entity.get_tile_occupied(data.tile) then
+                            Entity.summon(data.ent, data.x, data.y, 0, 1, 1, data.tile)
+                        end
+                    end
+                end
+            end
         end
     end
 end
@@ -211,6 +223,7 @@ function love.wheelmoved(_, y)
 end
 
 function love.quit()
+    if in_editor then level = Tile.save_string() end
     lf.write("level", level)
 end
 

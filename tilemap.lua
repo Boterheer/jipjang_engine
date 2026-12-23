@@ -100,23 +100,7 @@ Tile.layers = {
 function Tile.clear(w, h)
     tiles = {}
     width, height = w, h
-    for _ = 1, width*height*2 do
-        tiles[#tiles+1] = 1
-    end
-    for _ = 1, width do
-        tiles[#tiles+1] = 2
-    end
-    for _ = 1, height-2 do
-        tiles[#tiles+1] = 2
-        for _ = 1, width-2 do
-            tiles[#tiles+1] = 1
-        end
-        tiles[#tiles+1] = 2
-    end
-    for _ = 1, width do
-        tiles[#tiles+1] = 2
-    end
-    for _ = 1, width*height*3 do
+    for _ = 1, width*height*6 do
         tiles[#tiles+1] = 1
     end
 end

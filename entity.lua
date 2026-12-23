@@ -91,6 +91,17 @@ local function update_ent(self)
 
     local _, h = Tile.get_size_world()
     if self.y > h+64 then self.destroy = true end
+
+    local closest = math.huge
+    local players = Player.get_players()
+    for i = 1, #players do
+        local player = players[i]
+        local dist = math.abs(player.x-self.x)
+        closest = math.min(closest, dist)
+    end
+    if closest > 240+16*8 then
+        self.destroy = true
+    end
 end
 
 function Entity.update()
