@@ -173,10 +173,14 @@ local function update_ent(self)
     for i = 1, #ents do
         local ent = ents[i]
         if (ent ~= self) and Aabb(self, ent) then
-            local dx = math.sign(self.x-ent.x)
-            if dx == 0 then dx = 1 end
-            self.facing = dx
-            ent.facing = -dx
+            if ent.type_index == "block_anim" then
+                Entity.trip(self)
+            else
+                local dx = math.sign(self.x-ent.x)
+                if dx == 0 then dx = 1 end
+                self.facing = dx
+                ent.facing = -dx
+            end
         end
     end
 
@@ -215,7 +219,7 @@ function Entity.trip(self)
         quad = q,
         ox = e_type.origin_x, oy = e_type.origin_y,
 
-        gravity = 0.02, rotate = 0.06,
+        gravity = 0.02, rotate = 0.12*t_dir,
         vx = t_dir, vy = -1.4
     }, self.x, self.y, self.rotation, self.sx, self.sy)
 end

@@ -125,6 +125,8 @@ local physics_callbacks = {
                 self.falling = false
                 self.buffered_jump = false
             end
+
+            if self.vx ~= 0 then self.facing = math.sign(self.vx) end
         end
     end,
     collision_y = function(self, move, fix, rect, slope)
