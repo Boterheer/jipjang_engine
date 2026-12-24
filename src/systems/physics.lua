@@ -136,17 +136,34 @@ local function get_overlapping_shapes(self)
     local t_tl_x, t_tl_y = Tile.to_tile(tl_x, tl_y)
     local t_br_x, t_br_y = Tile.to_tile(br_x, br_y)
 
+    local t_first_x, t_first_y = Tile.to_tile(self.x, tl_y)
+    local t_second_x, t_second_y = Tile.to_tile(self.x, br_y)
+
+    local check_positions = {
+        {t_first_x, t_first_y},
+        {t_second_x, t_second_y}
+    }
+
     local result = {}
     for y = t_tl_y, t_br_y do
         for x = t_tl_x, t_br_x do
-            local t = Tile.get_tiletype(Tile.get_tile(x, y, 2))
-            local t_x, t_y = Tile.to_world(x, y)
-            local shapes = tile_to_shape[t.shape](t, t_x, t_y)
-            for i = 1, #shapes do
-                local shape = shapes[i]
-                shape.t_type = t
-                result[#result+1] = shape
+            if (not ((x == t_first_x) and (y == t_first_y))) and (not ((x == t_second_x) and (y == t_second_y))) then
+                check_positions[#check_positions+1] = {x, y}
             end
+        end
+    end
+
+    for p_i = 1, #check_positions do
+        local p = check_positions[p_i]
+        local x, y = p[1], p[2]
+
+        local t = Tile.get_tiletype(Tile.get_tile(x, y, 2))
+        local t_x, t_y = Tile.to_world(x, y)
+        local shapes = tile_to_shape[t.shape](t, t_x, t_y)
+        for i = 1, #shapes do
+            local shape = shapes[i]
+            shape.t_type = t
+            result[#result+1] = shape
         end
     end
 
