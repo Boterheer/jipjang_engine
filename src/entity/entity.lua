@@ -104,6 +104,8 @@ function Entity.summon(t_i, x, y, r, sx, sy, tile)
 
         destroy = false, respawn = true
     }
+    if Tile.tile_content(tile) then return self end
+
     entities[#entities+1] = self
     if tile then tile_entities[tile] = self end
 
