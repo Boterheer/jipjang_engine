@@ -249,6 +249,9 @@ local function update_player(self)
 
     physics_tick(self)
 
+    local w = Tile.get_size()
+    self.x = math.clamp(self.x, -8, w*16-8)
+
     local ents = Entity.get_entities()
     for i = 1, #ents do
         local ent = ents[i]
