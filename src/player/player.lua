@@ -95,6 +95,7 @@ local physics_callbacks = {
 
     pre_move_x = function(self, move)
         self.wall = 0
+        if (not self.sliding) and (self.airtime < characters[self.character].powerup_stats[self.powerup_state].coyotetime) then return move/(1+math.abs(self.floor_slope)*0.5) end
     end,
     pre_move_y = function(self, move)
         self.airtime = self.airtime + 1
@@ -131,6 +132,7 @@ local physics_callbacks = {
             if self.sliding and (slope == 0) and (move > 0) then
                 self.vy = -move*characters[self.character].powerup_stats[self.powerup_state].slope_slide_bounce
             end
+            self.vy = self.vy + 0.1
         elseif characters[self.character].powerup_stats[self.powerup_state].stop_on_ceil then
             self.jump_timer = -1
         else
@@ -177,8 +179,7 @@ local function update_player(self)
         if self.airtime == 0 then
             self.vx = self.vx + stats.slope_slide_accel*self.floor_slope
             local dir = math.sign(self.vx)
-            self.vx = self.vx - dir*stats.slope_slide_friction
-            if math.sign(self.vx) ~= dir then self.vx = 0 end
+            if self.floor_slope == 0 then self.vx = self.vx - dir*stats.slope_slide_friction end
             self.vx = math.clamp(self.vx, -stats.slope_slide_speed, stats.slope_slide_speed)
         end
         if (self.floor_slope == 0) and (math.abs(self.vx) < stats.slope_slide_stop) then self.sliding = false end

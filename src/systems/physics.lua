@@ -314,7 +314,7 @@ function Physics_tick(self, data)
             local new_vy = 0
             if (r.slope == "l") and (self.x-self.width/2 > r.x-r.width/2) then slope = r.height/r.width end
             if (r.slope == "r") and (self.x+self.width/2 < r.x+r.width/2) then slope = -r.height/r.width end
-            new_vy = self.vx*slope
+            new_vy = move_x*slope
             if not data.slope_physics then new_vy = math.max(new_vy, 0) end
             self.vy = math.min(self.vy, new_vy)
         else

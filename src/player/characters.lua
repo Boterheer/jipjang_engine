@@ -106,11 +106,11 @@ return {
                 stomp_force = 1.4,
 
                 can_slope_slide = true,
-                slope_slide_accel = 0.03,
+                slope_slide_accel = 0.01,
                 slope_slide_friction = 0.01,
-                slope_slide_speed = 1.2,
+                slope_slide_speed = 1.4,
                 slope_slide_bounce = 0.4,
-                slope_slide_gravity = 0.014,
+                slope_slide_gravity = 0.016,
                 slope_slide_stop = 0.01,
 
                 stop_on_wall = true,
