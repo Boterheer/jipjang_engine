@@ -256,13 +256,13 @@ local function update_player(self)
     for i = 1, #ents do
         local ent = ents[i]
         if Aabb(self, ent) then
-            Player.reset(self)
+            Restart_level()
         end
     end
 
     local bound = Tile.get_lower_bound()
     if self.y > bound then
-        Player.reset(self)
+        Restart_level()
     end
 end
 ---@param self player

@@ -197,6 +197,29 @@ function love.draw()
     lg.draw(c, h_win_w, h_win_h, 0, scale, scale, 480, 270)
 end
 
+function Restart_level()
+    local players = Player.get_players()
+    for i = 1, #players do
+        Player.reset(players[i])
+    end
+    Camera.x, Camera.y = focus.x, focus.y
+    clamp_camera()
+
+    Entity.clear()
+    local cam_l, cam_r = Tile.to_tile(Camera.x-240-16*6, Camera.x+240+16*6)
+    for x = cam_l, cam_r do
+        local row = Tile.get_entity_row(x)
+        if row then
+            for i = 1, #row do
+                local data = row[i]
+                if not Entity.get_tile_occupied(data.tile) then
+                    Entity.summon(data.ent, data.x, data.y, 0, 1, 1, data.tile)
+                end
+            end
+        end
+    end
+end
+
 local lw = love.window
 function love.keypressed(key, _, is_repeat)
     if is_repeat then return end
@@ -210,28 +233,14 @@ function love.keypressed(key, _, is_repeat)
             if level then Tile.load_string(level) end
             Entity.clear()
         else
-            clamp_camera()
-
             level = Tile.save_string()
             Tile.load_entity_rows()
-            local cam_l, cam_r = Tile.to_tile(Camera.x-240-16*6, Camera.x+240+16*6)
-            for x = cam_l, cam_r do
-                local row = Tile.get_entity_row(x)
-                if row then
-                    for i = 1, #row do
-                        local data = row[i]
-                        if not Entity.get_tile_occupied(data.tile) then
-                            Entity.summon(data.ent, data.x, data.y, 0, 1, 1, data.tile)
-                        end
-                    end
-                end
-            end
             local players = Player.get_players()
             for i = 1, #players do
                 local ply = players[i]
                 ply.x_start, ply.y_start = ply.x, ply.y
-                Player.reset(ply)
             end
+            Restart_level()
         end
     end
 end
