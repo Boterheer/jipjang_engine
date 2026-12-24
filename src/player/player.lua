@@ -272,8 +272,7 @@ local function update_player(self)
         local ent = ents[i]
         if Aabb(self, ent) then
             if self.sliding then
-                ent.destroy = true
-                ent.respawn = false
+                Entity.trip(ent)
             else
                 local top = ent.y-ent.height/2
                 if ent.stompable and ((bottom-self.vy) < (top+6)) then
@@ -281,8 +280,7 @@ local function update_player(self)
                     self.falling = false
                     self.jump_timer = stats.jump_time or -1
                     self.buffered_jump = false
-                    ent.destroy = true
-                    ent.respawn = false
+                    Entity.stomp(ent)
                 else
                     Restart_level()
                 end

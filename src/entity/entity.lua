@@ -7,6 +7,22 @@ local ent_types = {
         image = lg.newImage("assets/characters/jipjang_engine/player/small.png"),
         origin_x = 8, origin_y = 8,
 
+        animated = { speed = 0, lg.newQuad(0, 0, 16, 16, 18, 18) },
+
+        width = 14, height = 14
+    },
+    {
+        image = lg.newImage("assets/entities/enemies/sma4/goomba.png"),
+        origin_x = 8, origin_y = 8,
+
+        animated = {
+            speed = 0.03,
+            lg.newQuad(0, 0, 16, 16, 36+18, 18),
+            lg.newQuad(18, 0, 16, 16, 36+18, 18)
+        },
+        death_quad = lg.newQuad(18*2, 0, 16, 16, 36+18, 18),
+        death_ox = 8, death_oy = 8,
+
         width = 14, height = 14
     }
 }
@@ -65,7 +81,7 @@ function Entity.summon(t_i, x, y, r, sx, sy, tile)
         gravity = t.gravity or 0.01,
 
         horizontal_move_type = t.horizontal_move_type or "walk",
-        horizontal_move_speed = t.horizontal_move_speed or 0.4,
+        horizontal_move_speed = t.horizontal_move_speed or 0.2,
         friction = t.friction or 0.05,
 
         vertical_move_type = t.vertical_move_type or "none",
@@ -151,6 +167,38 @@ local function update_ent(self)
     end
 end
 
+---@param self entity
+function Entity.stomp(self)
+    self.destroy = true
+    self.respawn = false
+    local e_type = self.type
+    if e_type.death_quad then
+        Emit_particle({
+            image = e_type.image,
+            quad = e_type.death_quad,
+            ox = e_type.death_ox, oy = e_type.death_oy,
+            lifetime = 80
+        }, self.x, self.y, self.rotation, self.sx, self.sy)
+    end
+end
+local t_dir = 0.5
+---@param self entity
+function Entity.trip(self)
+    self.destroy = true
+    self.respawn = false
+    local e_type = self.type
+    local q = e_type.trip_quad or e_type.animated[1]
+    t_dir = -t_dir
+    Emit_particle({
+        image = e_type.image,
+        quad = q,
+        ox = e_type.origin_x, oy = e_type.origin_y,
+
+        gravity = 0.02, rotate = 0.06,
+        vx = t_dir, vy = -1.4
+    }, self.x, self.y, self.rotation, self.sx, self.sy)
+end
+
 function Entity.update()
     for i = #entities, 1, -1 do
         local self = entities[i]
@@ -165,7 +213,13 @@ end
 ---@param self entity
 local function draw_ent(self)
     local ent_type = self.type
-    lg.draw(ent_type.image, self.x, self.y, self.rotation, self.sx, self.sy, ent_type.origin_x, ent_type.origin_y)
+    local anim = ent_type.animated
+    if anim then
+        local frame = (Time*anim.speed)%#anim
+        lg.draw(ent_type.image, anim[math.floor(frame)+1], self.x, self.y, self.rotation, self.sx, self.sy, ent_type.origin_x, ent_type.origin_y)
+    else
+        lg.draw(ent_type.image, self.x, self.y, self.rotation, self.sx, self.sy, ent_type.origin_x, ent_type.origin_y)
+    end
 end
 
 function Entity.draw()

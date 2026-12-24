@@ -39,6 +39,7 @@ Camera = {
     zoom = 1
 }
 
+require("src.systems.particle")
 require("src.entity.entity")
 require("src.tiles.tilemap")
 require("src.systems.physics")
@@ -140,8 +141,8 @@ function love.update()
             layer = Tile.get_tiletype(brush).layer
         end
     else
-        Entity.update()
         Player.update()
+        Entity.update()
 
         local o_cam_x = Camera.x
         Camera.x, Camera.y = focus.x, focus.y
@@ -183,6 +184,7 @@ function love.draw()
             lg.scale(Camera.zoom)
 
             Tile.draw()
+            Draw_particles()
             Entity.draw()
             Player.draw()
         lg.pop()

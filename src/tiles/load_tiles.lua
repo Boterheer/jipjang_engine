@@ -215,5 +215,10 @@ return function(t)
         quad_x = 0, quad_y = 0,
         layer = 5, loads_entity = 1
     }
+    t {
+        image = lg.newImage("assets/entities/enemies/sma4/goomba.png"),
+        quad_x = 0, quad_y = 0,
+        layer = 5, loads_entity = 2
+    }
     --#endregion
 end
