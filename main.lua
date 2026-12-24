@@ -232,7 +232,7 @@ function love.run()
 	love.load(love.arg.parseGameArguments(arg), arg)
 
     local accumulator = 0
-    local tarDT = 1/240
+    local tar_dt = 1/240
 
 	-- We don't want the first frame's dt to include time taken by love.load.
 	love.timer.step()
@@ -246,8 +246,14 @@ function love.run()
 
         -- Ensure update and draw stay in sync
         accumulator = accumulator + dt
-        while accumulator > tarDT do
-            accumulator = accumulator - tarDT
+        if accumulator > tar_dt then
+            accumulator = accumulator - tar_dt
+
+            -- Avoid "catching up"
+			if accumulator >= tar_dt then
+				accumulator = 0
+			end
+
             Time = Time + 1
 
             -- Process events.
@@ -272,6 +278,6 @@ function love.run()
             love.graphics.present()
         end
 
-		love.timer.sleep(0.0001)
+		love.timer.sleep(0.001)
 	end
 end

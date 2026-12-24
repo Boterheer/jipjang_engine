@@ -95,9 +95,12 @@ Tile.layers = {
     entities = 5
 }
 
+local entities = {}
+
 ---@param w number
 ---@param h number
 function Tile.clear(w, h)
+    entities = {}
     tiles = {}
     width, height = w, h
     for _ = 1, width*height*6 do
@@ -179,7 +182,6 @@ function Tile.draw()
     end
 end
 
-local entities = {}
 function Tile.load_entity_rows()
     for y = 1, height do
         for x = 1, width do
@@ -223,6 +225,7 @@ function Tile.save_string()
 end
 ---@param str string
 function Tile.load_string(str)
+    entities = {}
     local lua_code = "return{"..str.."}"
     local func = load(lua_code)
     ---@diagnostic disable-next-line: need-check-nil
