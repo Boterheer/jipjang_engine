@@ -9,60 +9,7 @@ local input_maps = {
     }
 }
 
-local characters = {
-    {
-        powerup_images = {
-            small = {
-                image = lg.newImage("assets/characters/jipjang_engine/player/small.png"),
-                animations = {
-                    idle = { speed = 0.0, origin_x = 8, origin_y = 8, lg.newQuad(0, 0, 16, 16, 18, 18) }
-                }
-            }
-        },
-        powerup_stats = {
-            small = {
-                coyotetime = 24,
-                nudge_up = 4,
-                nudge_down = 2,
-                stop_on_ceil = false,
-
-                move_type = "dynamic",
-                acceleration = 0.04,
-                turn_acceleration = 0.04,
-                friction = 0.06,
-                deceleration = 0.04,
-                move_speed = 0.3,
-                run_speed = 0.8,
-
-                move_type_air_modifier = true,
-                air_move_type = "dynamic",
-                air_acceleration = 0.03,
-                air_turn_acceleration = 0.03,
-                air_friction = 0.03,
-                air_deceleration = 0.004,
-                air_move_speed = 0.6,
-                air_run_speed = 1.2,
-
-                jump_type = "gravity",
-                jump_force = 1.2,
-                jump_boost = 0.6,
-                jump_end_gravity = 0.04,
-                jump_gravity = 0.01,
-
-                gravity = 0.03,
-                max_fall_speed = 2.0,
-                stomp_force = 1.8,
-
-                stop_on_wall = true,
-                wall_bounceup_static = 1,
-                wall_bounce_recharge_jump = true,
-
-                wall_bounce_nojump_modifier = true,
-                wall_bounceup_nojump_static = -0.5
-            }
-        }
-    }
-}
+local characters = require("src.player.characters")
 
 ---@alias player_powerup_state
 ---| "small"
@@ -75,17 +22,22 @@ local characters = {
 ---@param char_i number
 ---@return player
 function Player.new(x, y, input_i, char_i)
+    local char = characters[char_i]
     ---@class player: physics_obj
     ---@field character number
     ---@field input_map number
     ---@field powerup_state player_powerup_state
+    ---@field animation string
+    ---@field animation_frames table<string, number>
     ---@field x number
     ---@field y number
     ---@field width number
     ---@field height number
     ---@field vx number
     ---@field vy number
+    ---@field facing number
     ---@field airtime number
+    ---@field floor_slope number
     ---@field wall number
     ---@field falling boolean
     ---@field jump_timer number
@@ -94,19 +46,30 @@ function Player.new(x, y, input_i, char_i)
         character = char_i,
         input_map = input_i,
         powerup_state = "small",
+        animation = "idle",
+        animation_frames = {
+            idle = 0,
+            walk = 0,
+            turn = 0,
+            jump = 0,
+            slide = 0
+        },
         x_start = x,
         y_start = y,
         x = x,
         y = y,
-        width = 14,
-        height = 14,
+        width = char.width,
+        height = char.height,
         vx = 0,
         vy = 0,
+        facing = 1,
         airtime = math.huge,
+        floor_slope = 0,
         wall = 0,
         falling = false,
         jump_timer = -1,
-        buffered_jump = false
+        buffered_jump = false,
+        sliding = false
     }
 
     players[#players+1] = self
@@ -141,15 +104,17 @@ local physics_callbacks = {
         local stats, inp = characters[self.character].powerup_stats[self.powerup_state], input_maps[self.input_map]
         if stats.stop_on_wall then
             local bounce = stats.wall_bounce
+            local bounce_static = stats.wall_bounce_static
             local bounceup_static = stats.wall_bounceup_static
             local bounceup = stats.wall_bounceup
             if stats.wall_bounce_nojump_modifier and (not lk.isDown(inp.jump)) then
                 bounce = stats.wall_bounce_nojump
+                bounce_static = stats.wall_bounce_nojump_static
                 bounceup_static = stats.wall_bounceup_nojump_static
                 bounceup = stats.wall_bounceup_nojump
             end
 
-            self.vx = bounce and -self.vx * bounce or 0
+            self.vx = bounce_static and (math.sign(fix)*bounce_static) or bounce and (math.sign(fix)*math.abs(move)*bounce) or 0
             self.vy = bounceup_static and -bounceup_static or bounceup and self.vy - bounceup or self.vy
             if stats.wall_bounce_recharge_jump then
                 self.jump_timer = stats.jump_time or -1
@@ -159,9 +124,13 @@ local physics_callbacks = {
             end
         end
     end,
-    collision_y = function(self, move, fix, rect)
+    collision_y = function(self, move, fix, rect, slope)
         if fix < 0 then
+            self.floor_slope = slope
             self.airtime = 0
+            if self.sliding and (slope == 0) and (move > 0) then
+                self.vy = -move*characters[self.character].powerup_stats[self.powerup_state].slope_slide_bounce
+            end
         elseif characters[self.character].powerup_stats[self.powerup_state].stop_on_ceil then
             self.jump_timer = -1
         else
@@ -175,8 +144,19 @@ local function physics_tick(self)
     local char = characters[self.character]
     local stats = char.powerup_stats[self.powerup_state]
 
+    physics_callbacks.slope_physics = self.sliding
     physics_callbacks.nudge_up, physics_callbacks.nudge_down = stats.nudge_up, stats.nudge_down
     Physics_tick(self, physics_callbacks)
+end
+---@param self player
+local function jump(self, stats, ax)
+    self.vy = -stats.jump_force
+    if stats.jump_boost then self.vx = self.vx + ax*stats.jump_boost end
+    self.jump_timer = stats.jump_time or -1
+    self.airtime = math.huge
+    self.falling = false
+    self.buffered_jump = false
+    self.sliding = false
 end
 ---@param self player
 local function update_player(self)
@@ -187,7 +167,28 @@ local function update_player(self)
     local char = characters[self.character]
     local stats = char.powerup_stats[self.powerup_state]
 
-    do
+    if not lk.isDown(inp.jump) then self.buffered_jump = true end
+    if lk.isDown(inp.down) and stats.can_slope_slide and (self.airtime < stats.coyotetime) and (self.floor_slope ~= 0) then
+        self.sliding = true
+    end
+
+    if self.sliding then
+        self.vy = self.vy + stats.slope_slide_gravity
+        if self.airtime == 0 then
+            self.vx = self.vx + stats.slope_slide_accel*self.floor_slope
+            local dir = math.sign(self.vx)
+            self.vx = self.vx - dir*stats.slope_slide_friction
+            if math.sign(self.vx) ~= dir then self.vx = 0 end
+            self.vx = math.clamp(self.vx, -stats.slope_slide_speed, stats.slope_slide_speed)
+        end
+        if (self.floor_slope == 0) and (math.abs(self.vx) < stats.slope_slide_stop) then self.sliding = false end
+
+        if lk.isDown(inp.jump) and self.buffered_jump then
+            jump(self, stats, ax)
+        end
+    else
+        if ax ~= 0 then self.facing = ax end
+
         local move_type = stats.air_move_type
         local move_speed = stats.air_move_speed
         local run_speed = stats.air_run_speed
@@ -232,30 +233,34 @@ local function update_player(self)
                 end
             end
         end
-    end
 
-    if stats.jump_type == "gravity" then
-        if (self.vy > 0) or (not lk.isDown(inp.jump)) then self.falling = true end
-    elseif stats.jump_type == "timer" then
-        self.jump_timer = self.jump_timer - 1
-        if not lk.isDown(inp.jump) then self.jump_timer = -1 end
-        if self.jump_timer < 0 then self.falling = true end
-    end
+        if stats.jump_type == "gravity" then
+            if (self.vy > 0) or (not lk.isDown(inp.jump)) then self.falling = true end
+        elseif stats.jump_type == "timer" then
+            self.jump_timer = self.jump_timer - 1
+            if not lk.isDown(inp.jump) then self.jump_timer = -1 end
+            if self.jump_timer < 0 then self.falling = true end
+        end
 
-    if self.falling then self.vy = self.vy + ((self.vy < 0) and stats.jump_end_gravity or stats.gravity) elseif stats.jump_type == "gravity" then self.vy = self.vy + stats.jump_gravity end
-    if self.vy > stats.max_fall_speed then self.vy = stats.max_fall_speed end
+        if self.falling then self.vy = self.vy + ((self.vy < 0) and stats.jump_end_gravity or stats.gravity) elseif stats.jump_type == "gravity" then self.vy = self.vy + stats.jump_gravity end
+        if self.vy > stats.max_fall_speed then self.vy = stats.max_fall_speed end
 
-    if not lk.isDown(inp.jump) then self.buffered_jump = true end
-    if lk.isDown(inp.jump) and self.buffered_jump and (self.airtime < stats.coyotetime) then
-        self.vy = -stats.jump_force
-        if stats.jump_boost then self.vx = self.vx + ax*stats.jump_boost end
-        self.jump_timer = stats.jump_time or -1
-        self.airtime = math.huge
-        self.falling = false
-        self.buffered_jump = false
+        if lk.isDown(inp.jump) and self.buffered_jump and (self.airtime < stats.coyotetime) then
+            jump(self, stats, ax)
+        end
     end
 
     physics_tick(self)
+    if self.sliding then self.animation = "slide" else
+        if self.airtime < stats.coyotetime then
+            if self.vx == 0 then self.animation = "idle"
+            elseif math.sign(self.vx) == -ax then self.animation = "turn"
+            else self.animation = "walk"
+            end
+        else
+            self.animation = "jump"
+        end
+    end
 
     local w = Tile.get_size()
     self.x = math.clamp(self.x, -8, w*16-8)
@@ -265,16 +270,21 @@ local function update_player(self)
     for i = 1, #ents do
         local ent = ents[i]
         if Aabb(self, ent) then
-            local top = ent.y-ent.height/2
-            if ent.stompable and ((bottom-self.vy) < (top+6)) then
-                self.vy = -stats.stomp_force
-                self.falling = false
-                self.jump_timer = stats.jump_time or -1
-                self.buffered_jump = false
+            if self.sliding then
                 ent.destroy = true
                 ent.respawn = false
             else
-                Restart_level()
+                local top = ent.y-ent.height/2
+                if ent.stompable and ((bottom-self.vy) < (top+6)) then
+                    self.vy = -stats.stomp_force
+                    self.falling = false
+                    self.jump_timer = stats.jump_time or -1
+                    self.buffered_jump = false
+                    ent.destroy = true
+                    ent.respawn = false
+                else
+                    Restart_level()
+                end
             end
         end
     end
@@ -288,8 +298,20 @@ end
 local function draw_player(self)
     local char = characters[self.character]
     local powerup = char.powerup_images[self.powerup_state]
-    local anim = powerup.animations.idle
-    lg.draw(powerup.image, anim[1], self.x, self.y, 0, 1, 1, anim.origin_x, anim.origin_y)
+    local anims = powerup.animations
+    local anim_id = anims[self.animation] and self.animation or "idle"
+    local anim_frames = self.animation_frames
+    local anim = powerup.animations[anim_id]
+
+    local frame = anim_frames[anim_id]
+    frame = frame + anim.speed
+    if anim.scale_speed then
+        frame = frame + math.abs(self[anim.scale_speed])*anim.scale_factor
+    end
+    frame = frame%#anim
+    anim_frames[anim_id] = frame
+
+    lg.draw(powerup.image, anim[math.floor(frame)+1], math.floor(self.x), math.floor(self.y), 0, self.facing, 1, anim.origin_x, anim.origin_y)
 end
 
 function Player.update()

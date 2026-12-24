@@ -269,7 +269,7 @@ end
 ---@field pre_move_x fun(self: physics_obj, move: number): number?
 ---@field pre_move_y fun(self: physics_obj, move: number): number?
 ---@field collision_x fun(self: physics_obj, move: number, fix: number, rect: {x:number,y:number,width:number,height:number,slope:("l"|"r"|"ud_l"|"ud_r")?,solid:tile_solid})
----@field collision_y fun(self: physics_obj, move: number, fix: number, rect: {x:number,y:number,width:number,height:number,slope:("l"|"r"|"ud_l"|"ud_r")?,solid:tile_solid})
+---@field collision_y fun(self: physics_obj, move: number, fix: number, rect: {x:number,y:number,width:number,height:number,slope:("l"|"r"|"ud_l"|"ud_r")?,solid:tile_solid}, slope: number)
 
 ---@param self physics_obj
 ---@param data physics_tick_data
@@ -309,20 +309,18 @@ function Physics_tick(self, data)
     fix, r = get_solid_tile_fix_y(self, math.sign(move_y))
     if fix and r then
         self.y = self.y + fix
+        local slope = 0
         if fix < 0 then
             local new_vy = 0
-            if (r.slope == "l") and (self.x-self.width/2 > r.x-r.width/2) then
-                new_vy = self.vx*(r.height/r.width)
-            end
-            if (r.slope == "r") and (self.x+self.width/2 < r.x+r.width/2) then
-                new_vy = -self.vx*(r.height/r.width)
-            end
+            if (r.slope == "l") and (self.x-self.width/2 > r.x-r.width/2) then slope = r.height/r.width end
+            if (r.slope == "r") and (self.x+self.width/2 < r.x+r.width/2) then slope = -r.height/r.width end
+            new_vy = self.vx*slope
             if not data.slope_physics then new_vy = math.max(new_vy, 0) end
             self.vy = math.min(self.vy, new_vy)
         else
             self.vy = 0
         end
-        data.collision_y(self, move_y, fix, r)
+        data.collision_y(self, move_y, fix, r, slope)
     end
 end
 ---@param a {x:number,y:number,width:number,height:number}

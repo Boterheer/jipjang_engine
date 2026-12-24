@@ -55,7 +55,7 @@ function love.load()
     level = lf.read("level")
     if level then Tile.load_string(level) end
 
-    focus = Player.new(16*2, 16*74, 1, 1)
+    focus = Player.new(16*2, 16*74, 1, 2)
 end
 
 local c = lg.newCanvas(960, 540)

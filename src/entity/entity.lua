@@ -108,7 +108,7 @@ local ent_physics_callbacks = {
         self.facing = math.sign(fix)
     end,
     ---@param self entity
-    collision_y = function(self, move, fix, rect)
+    collision_y = function(self, move, fix, rect, slope)
         if fix < 0 then
             if self.vx > 0 then self.vx = math.max(self.vx-self.friction, 0) end
             if self.vx < 0 then self.vx = math.min(self.vx+self.friction, 0) end
