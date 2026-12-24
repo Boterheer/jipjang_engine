@@ -26,7 +26,11 @@ local characters = {
                 nudge_down = 2,
                 stop_on_ceil = false,
 
-                move_type = "static",
+                move_type = "dynamic",
+                acceleration = 0.04,
+                turn_acceleration = 0.04,
+                friction = 0.06,
+                deceleration = 0.04,
                 move_speed = 0.3,
                 run_speed = 0.8,
 
@@ -36,23 +40,25 @@ local characters = {
                 air_turn_acceleration = 0.03,
                 air_friction = 0.03,
                 air_deceleration = 0.004,
-                air_move_speed = 0.3,
-                air_run_speed = 0.8,
+                air_move_speed = 0.6,
+                air_run_speed = 1.2,
 
                 jump_type = "gravity",
                 jump_force = 1.2,
                 jump_boost = 0.6,
+                jump_end_gravity = 0.04,
                 jump_gravity = 0.01,
 
-                gravity = 0.02,
-                max_fall_speed = 2,
+                gravity = 0.03,
+                max_fall_speed = 2.0,
+                stomp_force = 1.8,
 
                 stop_on_wall = true,
                 wall_bounceup_static = 1,
                 wall_bounce_recharge_jump = true,
 
                 wall_bounce_nojump_modifier = true,
-                wall_bounceup_nojump_static = -1
+                wall_bounceup_nojump_static = -0.5
             }
         }
     }
@@ -156,7 +162,9 @@ local physics_callbacks = {
     collision_y = function(self, move, fix, rect)
         if fix < 0 then
             self.airtime = 0
-        elseif not characters[self.character].powerup_stats[self.powerup_state].stop_on_ceil then
+        elseif characters[self.character].powerup_stats[self.powerup_state].stop_on_ceil then
+            self.jump_timer = -1
+        else
             self.vy = move
         end
     end
@@ -229,12 +237,12 @@ local function update_player(self)
     if stats.jump_type == "gravity" then
         if (self.vy > 0) or (not lk.isDown(inp.jump)) then self.falling = true end
     elseif stats.jump_type == "timer" then
-        if not lk.isDown(inp.jump) then self.jump_timer = 0 end
         self.jump_timer = self.jump_timer - 1
+        if not lk.isDown(inp.jump) then self.jump_timer = -1 end
         if self.jump_timer < 0 then self.falling = true end
     end
 
-    if self.falling then self.vy = self.vy + stats.gravity elseif stats.jump_type == "gravity" then self.vy = self.vy + stats.jump_gravity end
+    if self.falling then self.vy = self.vy + ((self.vy < 0) and stats.jump_end_gravity or stats.gravity) elseif stats.jump_type == "gravity" then self.vy = self.vy + stats.jump_gravity end
     if self.vy > stats.max_fall_speed then self.vy = stats.max_fall_speed end
 
     if not lk.isDown(inp.jump) then self.buffered_jump = true end
@@ -259,8 +267,9 @@ local function update_player(self)
         if Aabb(self, ent) then
             local top = ent.y-ent.height/2
             if ent.stompable and ((bottom-self.vy) < (top+6)) then
-                self.vy = -1.4
+                self.vy = -stats.stomp_force
                 self.falling = false
+                self.jump_timer = stats.jump_time or -1
                 self.buffered_jump = false
                 ent.destroy = true
                 ent.respawn = false
