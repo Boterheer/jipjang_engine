@@ -119,6 +119,7 @@ return {
                 wall_bounce_recharge_jump = true,
 
                 wall_bounce_nojump_modifier = true,
+                wall_bounceup_nojump = 0.015
             }
         }
     }

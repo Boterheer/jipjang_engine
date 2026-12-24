@@ -3,6 +3,12 @@ Entity = {}
 local lg = love.graphics
 
 local ent_types = {
+    block_anim = {
+        width = 16,
+        height = 16,
+        gravity = 0.02
+    },
+
     {
         image = lg.newImage("assets/characters/jipjang_engine/player/small.png"),
         origin_x = 8, origin_y = 8,
@@ -45,7 +51,11 @@ local entities = {}
 function Entity.summon(t_i, x, y, r, sx, sy, tile)
     local t = ent_types[t_i]
     ---@class entity: physics_obj
+    ---@field block_type number?
+    ---@field block_x number?
+    ---@field block_y number?
     ---@field tile_index number?
+    ---@field type_index number
     ---@field type table
     ---@field x number
     ---@field y number
@@ -68,6 +78,7 @@ function Entity.summon(t_i, x, y, r, sx, sy, tile)
     local self = {
         tile_index = tile,
 
+        type_index = t_i,
         type = t,
         x = x, y = y,
         rotation = r,
@@ -138,6 +149,16 @@ local ent_physics_callbacks = {
 
 ---@param self entity
 local function update_ent(self)
+    if self.type_index == "block_anim" then
+        self.vy = self.vy + self.gravity
+        self.y = self.y + self.vy
+        if self.y > self.block_y*16 then
+            self.destroy = true
+            Tile.set_tile(self.block_x, self.block_y, 2, self.block_type)
+        end
+        return
+    end
+
     self.vy = self.vy + self.gravity
 
     if self.horizontal_move_type == "walk" then
@@ -212,6 +233,12 @@ end
 
 ---@param self entity
 local function draw_ent(self)
+    if self.type_index == "block_anim" then
+        local t_type = self.block_type
+        Tile.draw_tile(t_type, self.x, self.y)
+        return
+    end
+
     local ent_type = self.type
     local anim = ent_type.animated
     if anim then

@@ -35,8 +35,9 @@ local tiletypes = {}
 
 ---@class tiletype_data
 ---@field image userdata
----@field quad_x number
----@field quad_y number
+---@field quad_x number?
+---@field quad_y number?
+---@field animated table?
 ---@field layer number?
 ---@field loads_entity number?
 ---@field quad_width number?
@@ -46,13 +47,14 @@ local tiletypes = {}
 ---@field shape tile_shape?
 ---@field solid tile_solid?
 ---@field friction number?
+---@field hitable boolean?
 
 ---@param data tiletype_data
 local function push_tiletype(data)
     ---@class tiletype
     ---@field index number
     ---@field image userdata
-    ---@field quad userdata
+    ---@field quad userdata?
     ---@field layer number
     ---@field loads_entity number?
     ---@field quad_width number
@@ -62,19 +64,22 @@ local function push_tiletype(data)
     ---@field shape tile_shape
     ---@field solid tile_solid
     ---@field friction number
+    ---@field hitable boolean
     local self = {
         index = #tiletypes+1,
         image = data.image,
-        quad = lg.newQuad(data.quad_x, data.quad_y, data.quad_width or 16, data.quad_height or 16, data.image),
+        quad = (not data.animated) and lg.newQuad(data.quad_x, data.quad_y, data.quad_width or 16, data.quad_height or 16, data.image) or nil,
         layer = data.layer or 2,
         loads_entity = data.loads_entity,
+        animated = data.animated,
         quad_width = data.quad_width or 16,
         quad_height = data.quad_height or 16,
         scale_x = data.scale_x or 1,
         scale_y = data.scale_y or 1,
         shape = data.shape or "block",
         solid = data.solid or "full",
-        friction = data.friction or 1
+        friction = data.friction or 1,
+        hitable = data.hitable or false
     }
 
     tiletypes[self.index] = self
@@ -161,6 +166,16 @@ function Tile.to_tile(x, y)
     return math.floor((x+8)/16), math.floor((y+8)/16)
 end
 
+function Tile.draw_tile(t, x, y)
+    local t_type = tiletypes[t]
+    local anim = t_type.animated
+    if anim then
+        lg.draw(t_type.image, anim[math.floor((Time*anim.speed)%#anim)+1], x, y, 0, t_type.scale_x, t_type.scale_y, t_type.quad_width/2, t_type.quad_height/2)
+    else
+        lg.draw(t_type.image, t_type.quad, x, y, 0, t_type.scale_x, t_type.scale_y, t_type.quad_width/2, t_type.quad_height/2)
+    end
+end
+
 function Tile.draw()
     local screen_width, screen_height = 480+32, 270+32
 
@@ -174,8 +189,7 @@ function Tile.draw()
                 local t_real_x, t_real_y = x+tl_x-1, y+tl_y-1
                 local t = tiles[get_index_at(t_real_x, t_real_y, l)]
                 if t then
-                    local t_type = tiletypes[t]
-                    lg.draw(t_type.image, t_type.quad, t_real_x*16, t_real_y*16, 0, t_type.scale_x, t_type.scale_y, t_type.quad_width/2, t_type.quad_height/2)
+                    Tile.draw_tile(t, t_real_x*16, t_real_y*16)
                 end
             end
         end

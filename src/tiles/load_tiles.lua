@@ -3,7 +3,9 @@ return function(t)
     local lg = love.graphics
     local images = {
         jipjang_engine = lg.newImage("assets/tilesets/jipjang_engine/tiles.png"),
-        jipjang_engine_32 = lg.newImage("assets/tilesets/jipjang_engine/tilesx32.png")
+        jipjang_engine_32 = lg.newImage("assets/tilesets/jipjang_engine/tilesx32.png"),
+
+        sma4_bricks = lg.newImage("assets/tilesets/sma4/bricks.png")
     }
 
     t { -- AIR
@@ -221,4 +223,20 @@ return function(t)
         layer = 5, loads_entity = 2
     }
     --#endregion
+
+    t { -- BRICK BLOCK
+        image = images.sma4_bricks,
+        animated = {
+            speed = 0.03,
+            lg.newQuad(0, 0, 16, 16, images.sma4_bricks),
+            lg.newQuad(0, 0, 16, 16, images.sma4_bricks),
+            lg.newQuad(0, 0, 16, 16, images.sma4_bricks),
+            lg.newQuad(0, 0, 16, 16, images.sma4_bricks),
+
+            lg.newQuad(18, 0, 16, 16, images.sma4_bricks),
+            lg.newQuad(18*2, 0, 16, 16, images.sma4_bricks),
+            lg.newQuad(18*3, 0, 16, 16, images.sma4_bricks)
+        },
+        hitable = true
+    }
 end

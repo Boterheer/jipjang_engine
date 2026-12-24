@@ -38,6 +38,7 @@ function Player.new(x, y, input_i, char_i)
     ---@field facing number
     ---@field airtime number
     ---@field floor_slope number
+    ---@field floor_friction number
     ---@field wall number
     ---@field falling boolean
     ---@field jump_timer number
@@ -65,6 +66,7 @@ function Player.new(x, y, input_i, char_i)
         facing = 1,
         airtime = math.huge,
         floor_slope = 0,
+        floor_friction = 1,
         wall = 0,
         falling = false,
         jump_timer = -1,
@@ -126,7 +128,18 @@ local physics_callbacks = {
         end
     end,
     collision_y = function(self, move, fix, rect, slope)
+        if (fix > 0) and rect.t_type.hitable then
+            local x, y = Tile.to_tile(rect.x, rect.y)
+            Tile.set_tile(x, y, 2, 1)
+            local ent = Entity.summon("block_anim", rect.x, rect.y, 0, 1, 1)
+            ent.block_type = rect.t_type.index
+            ent.block_x = x
+            ent.block_y = y
+            ent.vy = -0.5
+        end
+
         if fix < 0 then
+            self.floor_friction = rect.t_type.friction
             self.floor_slope = slope
             self.airtime = 0
             if self.sliding and (slope == 0) and (move > 0) then
@@ -201,10 +214,10 @@ local function update_player(self)
             move_type = stats.move_type
             move_speed = stats.move_speed
             run_speed = stats.run_speed
-            acceleration = stats.acceleration
-            turn_acceleration = stats.turn_acceleration
-            friction = stats.friction
-            deceleration = stats.deceleration
+            acceleration = stats.acceleration*self.floor_friction
+            turn_acceleration = stats.turn_acceleration*self.floor_friction
+            friction = stats.friction*self.floor_friction
+            deceleration = stats.deceleration*self.floor_friction
         end
 
         if move_type == "instantstop" then
@@ -270,7 +283,7 @@ local function update_player(self)
     local bottom = self.y+self.height/2
     for i = 1, #ents do
         local ent = ents[i]
-        if Aabb(self, ent) then
+        if (ent.type_index ~= "block_anim") and Aabb(self, ent) then
             if self.sliding then
                 Entity.trip(ent)
             else

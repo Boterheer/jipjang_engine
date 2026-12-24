@@ -143,7 +143,9 @@ local function get_overlapping_shapes(self)
             local t_x, t_y = Tile.to_world(x, y)
             local shapes = tile_to_shape[t.shape](t, t_x, t_y)
             for i = 1, #shapes do
-                result[#result+1] = shapes[i]
+                local shape = shapes[i]
+                shape.t_type = t
+                result[#result+1] = shape
             end
         end
     end
@@ -262,14 +264,15 @@ local function fix_collision_x(self, move, fix, r, data)
     self.vx = 0
     data.collision_x(self, move, fix, r)
 end
+
 ---@class physics_tick_data
 ---@field nudge_up number
 ---@field nudge_down number
 ---@field slope_physics boolean
 ---@field pre_move_x fun(self: physics_obj, move: number): number?
 ---@field pre_move_y fun(self: physics_obj, move: number): number?
----@field collision_x fun(self: physics_obj, move: number, fix: number, rect: {x:number,y:number,width:number,height:number,slope:("l"|"r"|"ud_l"|"ud_r")?,solid:tile_solid})
----@field collision_y fun(self: physics_obj, move: number, fix: number, rect: {x:number,y:number,width:number,height:number,slope:("l"|"r"|"ud_l"|"ud_r")?,solid:tile_solid}, slope: number)
+---@field collision_x fun(self: physics_obj, move: number, fix: number, rect: {x:number,y:number,width:number,height:number,slope:("l"|"r"|"ud_l"|"ud_r")?,solid:tile_solid,t_type:tiletype?})
+---@field collision_y fun(self: physics_obj, move: number, fix: number, rect: {x:number,y:number,width:number,height:number,slope:("l"|"r"|"ud_l"|"ud_r")?,solid:tile_solid,t_type:tiletype?}, slope: number)
 
 ---@param self physics_obj
 ---@param data physics_tick_data
