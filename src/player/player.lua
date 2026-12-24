@@ -253,10 +253,20 @@ local function update_player(self)
     self.x = math.clamp(self.x, -8, w*16-8)
 
     local ents = Entity.get_entities()
+    local bottom = self.y+self.height/2
     for i = 1, #ents do
         local ent = ents[i]
         if Aabb(self, ent) then
-            Restart_level()
+            local top = ent.y-ent.height/2
+            if ent.stompable and ((bottom-self.vy) < (top+6)) then
+                self.vy = -1.4
+                self.falling = false
+                self.buffered_jump = false
+                ent.destroy = true
+                ent.respawn = false
+            else
+                Restart_level()
+            end
         end
     end
 
