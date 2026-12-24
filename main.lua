@@ -199,6 +199,9 @@ function love.draw()
 end
 
 function Restart_level()
+    Time = 0
+    Tile.load_sub(1)
+
     local players = Player.get_players()
     for i = 1, #players do
         Player.reset(players[i])
@@ -234,6 +237,8 @@ function love.keypressed(key, _, is_repeat)
             if level then Tile.load_string(level) end
             Entity.clear()
         else
+            Tile.save_sub(1)
+
             level = Tile.save_string()
             Tile.load_entity_rows()
             local players = Player.get_players()

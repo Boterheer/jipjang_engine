@@ -208,7 +208,6 @@ function Tile.load_entity_rows()
             end
         end
     end
-
 end
 
 ---@param x number
@@ -254,4 +253,21 @@ end
 ---@return number
 function Tile.get_lower_bound()
     return height*16+16*8
+end
+
+local sub_areas = {}
+---@param sub_id number
+function Tile.save_sub(sub_id)
+    local sub = sub_areas[sub_id] or {}
+    for i = 1, #tiles do
+        sub[#sub+1] = tiles[i]
+    end
+    sub_areas[sub_id] = sub
+end
+---@param sub_id number
+function Tile.load_sub(sub_id)
+    local sub = sub_areas[sub_id]
+    for i = 1, #sub do
+        tiles[i] = sub[i]
+    end
 end

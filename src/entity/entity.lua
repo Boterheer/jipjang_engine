@@ -260,6 +260,7 @@ function Entity.draw()
 end
 
 function Entity.clear()
+    t_dir = 0.5
     entities = {}
     tile_entities = {}
 end
