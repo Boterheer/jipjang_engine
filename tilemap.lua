@@ -236,3 +236,8 @@ function Tile.load_string(str)
         tiles[#tiles+1] = tile_i
     end
 end
+
+---@return number
+function Tile.get_lower_bound()
+    return height*16+16*8
+end

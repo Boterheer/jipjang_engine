@@ -265,6 +265,7 @@ end
 ---@class physics_tick_data
 ---@field nudge_up number
 ---@field nudge_down number
+---@field slope_physics boolean
 ---@field pre_move_x fun(self: physics_obj, move: number): number?
 ---@field pre_move_y fun(self: physics_obj, move: number): number?
 ---@field collision_x fun(self: physics_obj, move: number, fix: number, rect: {x:number,y:number,width:number,height:number,slope:("l"|"r"|"ud_l"|"ud_r")?,solid:tile_solid})
@@ -316,10 +317,21 @@ function Physics_tick(self, data)
             if (r.slope == "r") and (self.x+self.width/2 < r.x+r.width/2) then
                 new_vy = -self.vx*(r.height/r.width)
             end
+            if not data.slope_physics then new_vy = math.max(new_vy, 0) end
             self.vy = math.min(self.vy, new_vy)
         else
             self.vy = 0
         end
         data.collision_y(self, move_y, fix, r)
     end
+end
+---@param a {x:number,y:number,width:number,height:number}
+---@param b {x:number,y:number,width:number,height:number}
+---@return boolean
+function Aabb(a, b)
+    local ahw, ahh, bhw, bhh = a.width/2, a.height/2, b.width/2, b.height/2
+    local ax, ay, bx, by = a.x, a.y, b.x, b.y
+    local al, ar, at, ab, bl, br, bt, bb = ax-ahw, ax+ahw, ay-ahh, ay+ahh, bx-bhw, bx+bhw, by-bhh, by+bhh
+
+    return (al<br) and (ar>bl) and (at<bb) and (ab>bt)
 end

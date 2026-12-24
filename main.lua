@@ -9,6 +9,14 @@ lg.setLineStyle("rough")
 function math.sign(x)
     return x > 0 and 1 or x < 0 and -1 or 0
 end
+---Returns `min` if `x` is less than `min`, `max` if `x` is greater than `max`, or `x`.
+---@param x number
+---@param min number
+---@param max number
+---@return number
+function math.clamp(x, min, max)
+    return x < min and min or x > max and max or x
+end
 
 ---@type integer
 Tick_rate = 240
@@ -92,6 +100,11 @@ function Is_in_editor()
     return in_editor
 end
 
+local function clamp_camera()
+    local map_w, map_h = Tile.get_size()
+    Camera.x, Camera.y = math.clamp(Camera.x, 240-8, map_w*16-240-8), math.clamp(Camera.y, 135-8, map_h*16-135-8)
+end
+
 ---@type number
 local brush = 2
 ---@type number
@@ -132,6 +145,7 @@ function love.update()
 
         local o_cam_x = Camera.x
         Camera.x, Camera.y = focus.x, focus.y
+        clamp_camera()
         local cam_move = Camera.x-o_cam_x
         if cam_move ~= 0 then
             local dir = math.sign(cam_move)
@@ -196,6 +210,8 @@ function love.keypressed(key, _, is_repeat)
             if level then Tile.load_string(level) end
             Entity.clear()
         else
+            clamp_camera()
+
             level = Tile.save_string()
             Tile.load_entity_rows()
             local cam_l, cam_r = Tile.to_tile(Camera.x-240-16*6, Camera.x+240+16*6)
@@ -209,6 +225,12 @@ function love.keypressed(key, _, is_repeat)
                         end
                     end
                 end
+            end
+            local players = Player.get_players()
+            for i = 1, #players do
+                local ply = players[i]
+                ply.x_start, ply.y_start = ply.x, ply.y
+                Player.reset(ply)
             end
         end
     end

@@ -88,6 +88,8 @@ function Player.new(x, y, input_i, char_i)
         character = char_i,
         input_map = input_i,
         powerup_state = "small",
+        x_start = x,
+        y_start = y,
         x = x,
         y = y,
         width = 14,
@@ -104,11 +106,24 @@ function Player.new(x, y, input_i, char_i)
     players[#players+1] = self
     return self
 end
+---@param ply player
+function Player.reset(ply)
+    ply.x, ply.y = ply.x_start, ply.y_start
+    ply.vx, ply.vy = 0, 0
+    ply.powerup_state = "small"
+    ply.airtime = math.huge
+    ply.wall = 0
+    ply.falling = false
+    ply.jump_timer = -1
+    ply.buffered_jump = false
+end
 
 local lk = love.keyboard
 local btoint = {[true]=1,[false]=0}
 
 local physics_callbacks = {
+    slope_physics = false,
+
     pre_move_x = function(self, move)
         self.wall = 0
     end,
@@ -139,7 +154,9 @@ local physics_callbacks = {
         end
     end,
     collision_y = function(self, move, fix, rect)
-        if fix < 0 then self.airtime = 0 elseif not characters[self.character].powerup_stats[self.powerup_state].stop_on_ceil then
+        if fix < 0 then
+            self.airtime = 0
+        elseif not characters[self.character].powerup_stats[self.powerup_state].stop_on_ceil then
             self.vy = move
         end
     end
@@ -231,6 +248,19 @@ local function update_player(self)
     end
 
     physics_tick(self)
+
+    local ents = Entity.get_entities()
+    for i = 1, #ents do
+        local ent = ents[i]
+        if Aabb(self, ent) then
+            Player.reset(self)
+        end
+    end
+
+    local bound = Tile.get_lower_bound()
+    if self.y > bound then
+        Player.reset(self)
+    end
 end
 ---@param self player
 local function draw_player(self)

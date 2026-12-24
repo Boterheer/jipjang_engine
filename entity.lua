@@ -63,6 +63,7 @@ end
 local ent_physics_callbacks = {
     nudge_up = 0,
     nudge_down = 0,
+    slope_physics = true,
 
     ---@param self entity
     pre_move_x = function(self, move)
@@ -92,14 +93,7 @@ local function update_ent(self)
     local _, h = Tile.get_size_world()
     if self.y > h+64 then self.destroy = true end
 
-    local closest = math.huge
-    local players = Player.get_players()
-    for i = 1, #players do
-        local player = players[i]
-        local dist = math.abs(player.x-self.x)
-        closest = math.min(closest, dist)
-    end
-    if closest > 240+16*8 then
+    if math.abs(self.x-Camera.x) > 240+16*8 then
         self.destroy = true
     end
 end
@@ -130,4 +124,8 @@ end
 function Entity.clear()
     entities = {}
     tile_entities = {}
+end
+---@return entity[]
+function Entity.get_entities()
+    return entities
 end
