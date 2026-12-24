@@ -39,10 +39,10 @@ Camera = {
     zoom = 1
 }
 
-require("entity")
-require("tilemap")
-require("physics")
-require("player")
+require("src.entity.entity")
+require("src.tiles.tilemap")
+require("src.systems.physics")
+require("src.player.player")
 
 local lf = love.filesystem
 

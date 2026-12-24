@@ -80,7 +80,7 @@ local function push_tiletype(data)
     tiletypes[self.index] = self
 end
 
-require("load_tiles")(push_tiletype)
+require("src.tiles.load_tiles")(push_tiletype)
 
 ---@type number[]
 local tiles = {}
